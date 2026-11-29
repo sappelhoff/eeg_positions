@@ -370,6 +370,7 @@ def get_elec_coords(
         raise ValueError("`elec_names` must be a list of str or None.")
     else:
         elec_names = list(elec_names)
+    orig_elec_names = list(elec_names)
 
     available_elec_names = get_available_elec_names()
     bad_elec_names = set(elec_names) - set(available_elec_names)
@@ -513,10 +514,6 @@ def get_elec_coords(
     if len(elec_names) > 0:
         selection = df.label.isin(elec_names)
         df_selection = df.loc[selection, :].copy()
-        if not sort:
-            df_selection = (
-                df_selection.set_index("label").reindex(elec_names).reset_index()
-            )
     else:
         selection = df.label.isin(system + LANDMARKS)
         df_selection = df.loc[selection, :].copy()
@@ -545,6 +542,16 @@ def get_elec_coords(
         to_replace=elec_names_replaced
     )
 
+    df_selection = df_selection.drop_duplicates(subset=["label"], keep="last")
+    if sort:
+        df_selection = df_selection.sort_values(by="label")
+    elif len(orig_elec_names) > 0:
+        df_selection = (
+            df_selection.set_index("label")
+            .reindex(list(dict.fromkeys(orig_elec_names)))
+            .reset_index()
+        )
+
     # return as mne DigMontage object (or not)
     # ----------------------------------------
     if as_mne_montage:
@@ -558,8 +565,6 @@ def get_elec_coords(
 
         # now convert to DigMontage
         # NOTE: set to MNE default head size radius (in meters)
-        # drop potential duplicates first
-        df_selection = df_selection.drop_duplicates(subset=["label"], keep="last")
         ch_pos_from_df = df_selection.set_index("label").to_dict("index")
         ch_pos = {}
         for key, val in ch_pos_from_df.items():
@@ -599,9 +604,6 @@ def get_elec_coords(
         df_selection.loc[:, "x"] = xs
         df_selection.loc[:, "y"] = ys
 
-    df_selection = df_selection.drop_duplicates(subset=["label"], keep="last")
-    if sort:
-        df_selection = df_selection.sort_values(by="label")
     coords = df_selection.reset_index(drop=True)
     return coords
 
