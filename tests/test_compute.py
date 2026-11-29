@@ -216,6 +216,21 @@ def test_get_elec_coords_io():
     coords = get_elec_coords(elec_names=elec_names, sort=True)
     assert coords.label.to_list() == sorted(elec_names)
 
+    # check coords order with offset aliases (A1, A2) and standard aliases (M1)
+    alias_order = ["A1", "Cz", "M1", "A2"]
+    for dim in ("2d", "3d"):
+        coords = get_elec_coords(elec_names=alias_order, dim=dim, sort=False)
+        assert coords.label.to_list() == alias_order
+        coords_sorted = get_elec_coords(elec_names=alias_order, dim=dim, sort=True)
+        assert coords_sorted.label.to_list() == sorted(alias_order)
+
+    montage = get_elec_coords(elec_names=alias_order, as_mne_montage=True, sort=False)
+    assert montage.ch_names == alias_order
+    montage_sorted = get_elec_coords(
+        elec_names=alias_order, as_mne_montage=True, sort=True
+    )
+    assert montage_sorted.ch_names == sorted(alias_order)
+
     # mock mne not present at all
     sys.modules["mne"] = None
     match = "if `as_mne_montage` is True, you must have mne installed."
