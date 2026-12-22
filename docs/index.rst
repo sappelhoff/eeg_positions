@@ -109,7 +109,7 @@ spherical coordinates for the cEEGrid around-the-ear electrode array
 The idealized coordinates originate from the BESA spherical format in
 Martin Bleichner's cEEGrid EEGLAB plugin (``elec_cEEGrid.elp``; :footcite:`bleichner2017concealed`),
 where the coronal angles span 92° to 132° (midpoint 112°, sitting below the equator at
-elevation z ≈ -0.38 in the ``Fpz-T8-Oz-T7`` equator system).
+elevation z ≈ -0.37 in the ``Fpz-T8-Oz-T7`` equator system).
 In the default ``Nz-T10-Iz-T9`` equator system, coronal angles are shifted by 22°
 to place the array symmetrically around the preauricular points (LPA and RPA at z = 0).
 See the :ref:`cEEGrid example <sphx_glr_auto_examples_plot_ceegrid.py>` for details and usage.

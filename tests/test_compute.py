@@ -188,14 +188,14 @@ def _angular_steps(coords, contour):
 
 
 @pytest.mark.parametrize(
-    "equator, contours, midline_step",
+    "equator, contours, midline_step, landmark_elevation",
     [
-        ("Nz-T10-Iz-T9", CONTOUR_ORDER_Nz_EQUATOR, 180 / 20),
-        ("Fpz-T8-Oz-T7", CONTOUR_ORDER_Fpz_EQUATOR, 180 / 16),
+        ("Nz-T10-Iz-T9", CONTOUR_ORDER_Nz_EQUATOR, 180 / 20, 0),
+        ("Fpz-T8-Oz-T7", CONTOUR_ORDER_Fpz_EQUATOR, 180 / 16, -22.5),
     ],
 )
-def test_electrode_spacing(equator, contours, midline_step):
-    """Test that electrodes are evenly spaced along each contour."""
+def test_electrode_spacing(equator, contours, midline_step, landmark_elevation):
+    """Test that contours are evenly spaced and the landmarks at the right height."""
     coords = get_elec_coords(system="1005", dim="3d", equator=equator)
 
     for contour in contours:
@@ -205,6 +205,9 @@ def test_electrode_spacing(equator, contours, midline_step):
     for midline in (sagittal_Nz_Cz_Iz, coronal_T9_Cz_T10):
         steps = _angular_steps(coords, midline)
         np.testing.assert_allclose(steps, midline_step, atol=0.02)
+
+    z = coords.set_index("label").loc[["Nz", "Iz", "T9", "T10"], "z"]
+    np.testing.assert_allclose(z, np.sin(np.deg2rad(landmark_elevation)), atol=1e-4)
 
 
 def test_get_elec_coords_io():
