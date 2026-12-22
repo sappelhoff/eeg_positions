@@ -10,6 +10,7 @@ Changelog
 - drop support for Python 3.9 and 3.10, require Python >=3.11, by `Stefan Appelhoff`_ (:github:`#36`, :github:`#50`)
 - document MNE-Python integration of spherical montages and update montage compatibility for upcoming MNE releases, by `Stefan Appelhoff`_ (:github:`#50`)
 - fix the surface plotting example to show the 3-axis scaled ``fsaverage`` head that the coregistration was fitted to, by `Stefan Appelhoff`_ (:github:`#53`)
+- fix the spacing of electrodes below the equator for ``equator="Fpz-T8-Oz-T7"``: Nz, Iz, T9, T10, and the electrodes on the contour through them were placed 21.2° instead of 22.5° below the equator, and those on the contour halfway down (through NFpz, T10h, OIz, and T9h) 10.6° instead of 11.25°; this also shifted electrodes on the coronal midline (e.g., C3 and C4 by 0.5°), by `Stefan Appelhoff`_ (:github:`#55`)
 
 2.1.2 (2024-12-11)
 ------------------

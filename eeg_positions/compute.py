@@ -133,8 +133,8 @@ def _compute_ceegrid_coords(equator):
     -----
     In `elec_cEEGrid.elp`, the BESA coronal angles span from 92 to 132 degrees
     with a midpoint of 112 degrees. In the `Fpz-T8-Oz-T7` equator model, the
-    preauricular points (LPA/RPA) sit below the equator at elevation z = -0.36
-    (coronal angle ~111.2 degrees), so the native angles are already centered
+    preauricular points (LPA/RPA) sit below the equator at elevation z = -0.38
+    (coronal angle 112.5 degrees), so the native angles are already centered
     around the ear.
 
     In the default `Nz-T10-Iz-T9` model, the equator passes directly through
@@ -464,7 +464,7 @@ def get_elec_coords(
     # for the Fpz equator, we need to compute some points "manually"
     # before drawing final contours
     if equator == "Fpz-T8-Oz-T7":
-        frac_modifier = 1 / len(CONTOUR_ORDER_Fpz_EQUATOR[0])
+        frac_modifier = 1 / (len(CONTOUR_ORDER_Fpz_EQUATOR[0]) - 1)
         other_ps = {}
         p_to_find = ["OIz", "Iz", "NFpz", "Nz", "T10h", "T10", "T9h", "T9"]
         p_fracs = [1, 2, 1, 2, 1, 2, 1, 2]

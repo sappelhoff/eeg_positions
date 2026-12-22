@@ -13,6 +13,12 @@ from eeg_positions.compute import (
     get_available_elec_names,
     get_elec_coords,
 )
+from eeg_positions.config import (
+    CONTOUR_ORDER_Fpz_EQUATOR,
+    CONTOUR_ORDER_Nz_EQUATOR,
+    coronal_T9_Cz_T10,
+    sagittal_Nz_Cz_Iz,
+)
 
 valid_inputs = list(
     itertools.product(
@@ -171,6 +177,37 @@ def test_ceegrid_unit_sphere_and_symmetry():
             assert np.isclose(row_r["x"], -row_l["x"])
             assert np.isclose(row_r["y"], row_l["y"])
             assert np.isclose(row_r["z"], row_l["z"])
+
+
+def _angular_steps(coords, contour):
+    """Get the angles in degrees between neighboring electrodes on a contour."""
+    xyz = coords.set_index("label").loc[contour, ["x", "y", "z"]].to_numpy()
+    p, q = xyz[:-1], xyz[1:]
+    sines = np.linalg.norm(np.cross(p, q), axis=1)
+    return np.rad2deg(np.arctan2(sines, (p * q).sum(axis=1)))
+
+
+@pytest.mark.parametrize(
+    "equator, contours, midline_step, landmark_elevation",
+    [
+        ("Nz-T10-Iz-T9", CONTOUR_ORDER_Nz_EQUATOR, 180 / 20, 0),
+        ("Fpz-T8-Oz-T7", CONTOUR_ORDER_Fpz_EQUATOR, 180 / 16, -22.5),
+    ],
+)
+def test_electrode_spacing(equator, contours, midline_step, landmark_elevation):
+    """Test that contours are evenly spaced and the landmarks at the right height."""
+    coords = get_elec_coords(system="1005", dim="3d", equator=equator)
+
+    for contour in contours:
+        steps = _angular_steps(coords, contour)
+        np.testing.assert_allclose(steps, steps.mean(), atol=0.02)
+
+    for midline in (sagittal_Nz_Cz_Iz, coronal_T9_Cz_T10):
+        steps = _angular_steps(coords, midline)
+        np.testing.assert_allclose(steps, midline_step, atol=0.02)
+
+    z = coords.set_index("label").loc[["Nz", "Iz", "T9", "T10"], "z"]
+    np.testing.assert_allclose(z, np.sin(np.deg2rad(landmark_elevation)), atol=1e-4)
 
 
 def test_get_elec_coords_io():
