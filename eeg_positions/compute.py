@@ -341,8 +341,8 @@ def get_elec_coords(
        high-resolution EEG and ERP measurements. Clin Neurophysiol, 112:713-719, 2001.
        https://doi.org/10.1016/S1388-2457(00)00527-7
     .. [2] M. G. Bleichner and S. Debener. Concealed, unobtrusive ear-centered EEG
-       acquisition: cEEGrids for transparent EEG. Front Hum Neurosci, 11:160, 2017.
-       https://doi.org/10.3389/fnhum.2017.00160
+       acquisition: cEEGrids for transparent EEG. Front Hum Neurosci, 11:163, 2017.
+       https://doi.org/10.3389/fnhum.2017.00163
     .. [3] S. Debener, R. Emkes, M. De Vos, and M. Bleichner. Unobtrusive ambulatory
        EEG using a smartphone and flexible printed electrodes around the ear.
        Sci Rep, 5:16743, 2015. https://doi.org/10.1038/srep16743
