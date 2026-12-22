@@ -16,9 +16,9 @@ repository-code: "https://github.com/sappelhoff/eeg_positions"
 url: "https://eeg-positions.readthedocs.io/en/latest/"
 license: MIT
 identifiers:
-  - description: "Code archive on Zenodo"
+  - description: "Code archive on Zenodo (all versions)"
     type: doi
-    value: 10.5281/zenodo.4540097
+    value: 10.5281/zenodo.3718568
 keywords:
 - "EEG"
 - "neuroscience"
