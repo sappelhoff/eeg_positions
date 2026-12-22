@@ -15,6 +15,7 @@ type: software
 repository-code: "https://github.com/sappelhoff/eeg_positions"
 url: "https://eeg-positions.readthedocs.io/en/latest/"
 license: MIT
+doi: 10.5281/zenodo.3718568
 identifiers:
   - description: "Code archive on Zenodo (all versions)"
     type: doi
