@@ -6,6 +6,17 @@ or pull requests for changes to the code.
 Once the implementation of a piece of functionality is considered to be free of
 bugs and properly documented, it can be incorporated into the `main` branch.
 
+## Reporting bugs and getting help
+
+Please use the [GitHub issues](https://github.com/sappelhoff/eeg_positions/issues)
+for bug reports, feature requests, and questions about using the package.
+
+When reporting a bug, please include a minimal code example, the full error
+message or a description of the unexpected result, and the versions of Python
+and `eeg_positions` that you are using.
+
+## Contributing code
+
 To help developing `eeg_positions`,
 you will need a few adjustments to your installation as shown below.
 
