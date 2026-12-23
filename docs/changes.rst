@@ -10,6 +10,8 @@ Changelog
 - drop support for Python 3.9 and 3.10, require Python >=3.11, by `Stefan Appelhoff`_ (:github:`#36`, :github:`#50`)
 - document MNE-Python integration of spherical montages and update montage compatibility for upcoming MNE releases, by `Stefan Appelhoff`_ (:github:`#50`)
 - fix the surface plotting example to show the 3-axis scaled ``fsaverage`` head that the coregistration was fitted to, by `Stefan Appelhoff`_ (:github:`#53`)
+- fix :func:`eeg_positions.get_elec_coords` placing the offset aliases ``A1`` and ``A2`` at the end instead of in the order requested via ``elec_names`` when ``sort=False``, by `Chen-Yang Su`_ (:github:`#54`)
+- ``sort=True`` in :func:`eeg_positions.get_elec_coords` now also sorts the channels of the returned ``mne.channels.DigMontage``, by `Chen-Yang Su`_ (:github:`#54`)
 
 2.1.2 (2024-12-11)
 ------------------
