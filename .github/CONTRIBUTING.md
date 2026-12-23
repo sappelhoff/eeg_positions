@@ -2,14 +2,33 @@
 
 Contributions are welcome in the form of feedback and discussion in issues,
 or pull requests for changes to the code.
+Please follow the [code of conduct](https://github.com/sappelhoff/eeg_positions/blob/main/.github/CODE_OF_CONDUCT.md).
 
 Once the implementation of a piece of functionality is considered to be free of
 bugs and properly documented, it can be incorporated into the `main` branch.
 
+## Reporting bugs and getting help
+
+Please use the [GitHub issues](https://github.com/sappelhoff/eeg_positions/issues)
+for bug reports, feature requests, and questions about using the package.
+
+When reporting a bug, please include a minimal code example, the full error
+message or a description of the unexpected result, and the versions of Python
+and `eeg_positions` that you are using.
+
+## Maintenance
+
+`eeg_positions` is maintained by Stefan Appelhoff in their spare time.
+Issues and pull requests are answered as time allows.
+The maintainer decides on changes and releases, after discussion in the issue or
+pull request.
+
+## Contributing code
+
 To help developing `eeg_positions`,
 you will need a few adjustments to your installation as shown below.
 
-## Install the development version
+### Install the development version
 
 First make a fork of the repository under your `USERNAME` GitHub account.
 Then, in your Python environment follow these steps:
@@ -28,7 +47,7 @@ You may also clone the repository via ssh, depending on your preferred workflow
 Note that we are working with "pre-commit hooks".
 See https://pre-commit.com/ for more information.
 
-## Running tests and coverage
+### Running tests and coverage
 
 If you have followed the steps to get the development version,
 you can run tests as follows.
@@ -37,7 +56,7 @@ From the project root, call:
 - `pytest` to run tests and coverage
 - `pre-commit run -a` to run style checks (Ruff and some additional hooks)
 
-## Building the documentation
+### Building the documentation
 
 The documentation can be built using [Sphinx](https://www.sphinx-doc.org).
 

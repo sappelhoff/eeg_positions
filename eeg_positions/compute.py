@@ -133,8 +133,8 @@ def _compute_ceegrid_coords(equator):
     -----
     In `elec_cEEGrid.elp`, the BESA coronal angles span from 92 to 132 degrees
     with a midpoint of 112 degrees. In the `Fpz-T8-Oz-T7` equator model, the
-    preauricular points (LPA/RPA) sit below the equator at elevation z = -0.36
-    (coronal angle ~111.2 degrees), so the native angles are already centered
+    preauricular points (LPA/RPA) sit below the equator at elevation z = -0.38
+    (coronal angle 112.5 degrees), so the native angles are already centered
     around the ear.
 
     In the default `Nz-T10-Iz-T9` model, the equator passes directly through
@@ -341,8 +341,8 @@ def get_elec_coords(
        high-resolution EEG and ERP measurements. Clin Neurophysiol, 112:713-719, 2001.
        https://doi.org/10.1016/S1388-2457(00)00527-7
     .. [2] M. G. Bleichner and S. Debener. Concealed, unobtrusive ear-centered EEG
-       acquisition: cEEGrids for transparent EEG. Front Hum Neurosci, 11:160, 2017.
-       https://doi.org/10.3389/fnhum.2017.00160
+       acquisition: cEEGrids for transparent EEG. Front Hum Neurosci, 11:163, 2017.
+       https://doi.org/10.3389/fnhum.2017.00163
     .. [3] S. Debener, R. Emkes, M. De Vos, and M. Bleichner. Unobtrusive ambulatory
        EEG using a smartphone and flexible printed electrodes around the ear.
        Sci Rep, 5:16743, 2015. https://doi.org/10.1038/srep16743
@@ -465,7 +465,7 @@ def get_elec_coords(
     # for the Fpz equator, we need to compute some points "manually"
     # before drawing final contours
     if equator == "Fpz-T8-Oz-T7":
-        frac_modifier = 1 / len(CONTOUR_ORDER_Fpz_EQUATOR[0])
+        frac_modifier = 1 / (len(CONTOUR_ORDER_Fpz_EQUATOR[0]) - 1)
         other_ps = {}
         p_to_find = ["OIz", "Iz", "NFpz", "Nz", "T10h", "T10", "T9h", "T9"]
         p_fracs = [1, 2, 1, 2, 1, 2, 1, 2]
