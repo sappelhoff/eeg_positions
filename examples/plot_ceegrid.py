@@ -11,7 +11,17 @@ BESA spherical coordinates from Martin Bleichner's cEEGrid EEGLAB plugin
 (``elec_cEEGrid.elp``; Bleichner & Debener, 2017). There, the angles from the vertex
 span 92° to 132°, which matches the ear in the ``Fpz-T8-Oz-T7`` equator system. For the
 default ``Nz-T10-Iz-T9`` equator, they are reduced by 22° to center the array around
-the preauricular points (LPA and RPA at z = 0).
+the preauricular points (LPA and RPA at z = 0). This is a simplification: these points
+lie in front of the ear canals, whereas a real cEEGrid is placed around the ear.
+
+On each side, the positions form a C-shape around the ear (``L`` for left, ``R`` for
+right):
+
+- above, from front to back: 01, 02, 03, 04
+- behind: 04a, 04b
+- below, from back to front: 05, 06, 07, 08
+
+01 and 08 are the frontmost positions, 02 and 03 the highest, 06 and 07 the lowest.
 
 For more information, see:
 

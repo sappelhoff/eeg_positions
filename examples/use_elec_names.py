@@ -45,6 +45,10 @@ for key, val in alias_mapping.items():
 # The ``M1`` electrode is typically applied to the left mastoid. It gets the position of
 # ``TP9``.
 #
+# ``A1`` and ``A2`` are not part of ``system="1020"``, so request them through
+# ``elec_names``. The older names ``T3``, ``T4``, ``T5``, and ``T6`` are not accepted;
+# use ``T7``, ``T8``, ``P7``, and ``P8``.
+#
 # **But now back to the topic: We want to get coordinates for a small subset of
 # electrodes!**
 

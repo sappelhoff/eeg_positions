@@ -43,8 +43,8 @@ To use them in `MNE-Python <https://mne.tools>`_, ask for a montage:
    raw.set_montage(montage)  # raw: your recording, with 10-05 channel names
 
 MNE-Python also ships these montages as ``"spherical_1005"``, ``"spherical_1010"``
-(both without ``Nz``), and ``"spherical_1020"``, see
-:func:`mne.channels.make_standard_montage`.
+(both without ``Nz``), and ``"spherical_1020"`` (MNE-Python 1.13 or
+newer), see :func:`mne.channels.make_standard_montage`.
 
 See the :ref:`examples <docs-examples>` and the :ref:`API documentation <docs-api>` for
 more. You can also download the positions as files from the
@@ -55,9 +55,9 @@ Which equator?
 
 A sphere needs an equator, and the ``equator`` parameter offers two:
 
-- ``"Nz-T10-Iz-T9"`` (default, recommended): ``Nz``, ``T9``, and ``T10`` are the nasion
-  and the two preauricular points. No 10–05 electrode lies below the equator. The
-  positions fit the head sphere that MNE-Python uses by default for plotting, so you
+- ``"Nz-T10-Iz-T9"`` (default, recommended for plotting): ``Nz``, ``T9``, and
+  ``T10`` are the nasion and the two preauricular points. No 10–05 electrode lies below
+  the equator. The positions fit the head sphere that MNE-Python uses by default for plotting, so you
   need not pass ``sphere``.
 - ``"Fpz-T8-Oz-T7"``: the equator follows the line along which the head circumference is
   measured. The landmarks and many electrodes lie below it and are drawn outside the
@@ -114,7 +114,8 @@ Acknowledgments
 
 Thanks to:
 
-- Robert Oostenveld for writing a blog post on EEG electrode positions.
+- Robert Oostenveld for writing a blog post on EEG electrode positions
+  :footcite:`10-05-blog`.
 
 - Ed Williams for the helpful correspondence and discussions about
   "intermediate points on a great circle" (see also :footcite:`edwilliams`).

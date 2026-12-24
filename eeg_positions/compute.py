@@ -232,7 +232,8 @@ def get_elec_coords(
     ----------
     system : "1020" | "1010" | "1005" | "ceegrid"
         Specify the electrodes for which to return coordinates.
-        ``"1020"`` returns all electrodes of the 10-20 system, and so on.
+        ``"1020"`` returns all electrodes of the 10-20 system, and so on. "A1" and
+        "A2" are not among them; request them through `elec_names`.
         For an overview of the systems, see [1]_.
         Defaults to ``"1005"``.
         A more specific selection of electrodes to return can be done with
@@ -244,7 +245,8 @@ def get_elec_coords(
         All electrodes that are part of the ``"1005"`` system are available,
         and this includes by definition all electrodes of the
         ``"1010"`` and ``"1020"`` systems.
-        Additionally, several extra electrodes are made available.
+        Additionally, several extra electrodes are made available. The older names
+        "T3", "T4", "T5", and "T6" are not; use "T7", "T8", "P7", and "P8".
         Use :func:`get_available_elec_names` and
         :func:`get_alias_mapping` for more information.
         The list must not be empty, and must not contain a name more than once.
@@ -272,9 +274,10 @@ def get_elec_coords(
     equator : "Nz-T10-Iz-T9" | "Fpz-T8-Oz-T7"
         Which contour line of electrodes is at the equator of the sphere. Both
         options are reasonable assumptions.
-        With ``"Nz-T10-Iz-T9"`` (recommended), the electrodes Nz, T9, and T10, which
-        correspond to the landmarks NAS, LPA, and RPA, lie on the equator, and all
-        ``"1005"`` electrodes are drawn inside or on a circular head shape in 2D.
+        With ``"Nz-T10-Iz-T9"`` (recommended for plotting), the electrodes Nz, T9,
+        and T10, which correspond to the landmarks NAS, LPA, and RPA, lie on the
+        equator, and all ``"1005"`` electrodes are drawn inside or on a circular head
+        shape in 2D.
         "A1", "A2", and the 10 of 20 cEEGrid electrodes below the equator are drawn
         outside.
         With ``"Fpz-T8-Oz-T7"``, the equator is where the head circumference would be
@@ -334,11 +337,9 @@ def get_elec_coords(
     another frame or to combine it with a montage in the "head" frame, convert it
     with ``mne.channels.transform_to_head(montage)``.
 
-    For plotting with MNE-Python: the default sphere of its ``sphere`` argument is
-    the one the ``"Nz-T10-Iz-T9"`` positions lie on, so leave the argument out. It
-    draws ``Fpz``, ``T7``, ``T8``, and ``Oz`` at 80 % of the head radius;
-    ``sphere="eeglab"`` moves them onto the head outline, using a different sphere.
-    For ``"Fpz-T8-Oz-T7"``, pass ``sphere="auto"`` or ``sphere="eeglab"``.
+    For plotting with MNE-Python: with the default equator, leave ``sphere`` out; with
+    the other one, pass ``sphere="auto"``. See the
+    :ref:`MNE-Python example <sphx_glr_auto_examples_use_mne.py>`.
 
     For the cEEGrid array (``system="ceegrid"``), idealized coordinates are
     derived from the BESA spherical coordinates in Martin Bleichner's

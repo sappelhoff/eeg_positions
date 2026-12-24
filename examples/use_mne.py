@@ -9,7 +9,8 @@ For more information, check out these MNE resources:
 
 MNE-Python also ships montages computed with ``eeg_positions``, so you may not need
 this package for them: ``"spherical_1005"``, ``"spherical_1010"`` (both without
-``Nz``), and ``"spherical_1020"``, see :func:`mne.channels.make_standard_montage`.
+``Nz``), and ``"spherical_1020"`` (MNE-Python 1.13 or newer), see
+:func:`mne.channels.make_standard_montage`.
 
 .. currentmodule:: eeg_positions
 """  # noqa: D400 D205
@@ -55,17 +56,22 @@ fig.gca().view_init(azim=70, elev=15)
 #
 # If you want the latter four on the head outline instead, you can put the equator on
 # them. MNE-Python's default sphere is then 36 mm too low, so we pass ``sphere``.
-# ``"eeglab"`` takes the sphere from Fpz, T7, T8, and Oz. ``"auto"`` fits it to the
-# positions, which gives the same result here and does not require these four channels.
+# ``"eeglab"`` takes the sphere from Fpz, T7, T8, and Oz, and ``"auto"`` fits it to
+# the positions, with the same result here. ``"eeglab"`` needs T7, T8, and Oz among
+# your channels. ``"auto"`` does not, but it is a few mm off if ``A1`` and ``A2`` are
+# included, and wrong if all positions lie in one plane.
 
 # We are also picking the 10-20 system now
 coords = get_elec_coords(system="1020", as_mne_montage=True, equator="Fpz-T8-Oz-T7")
 coords.plot(sphere="eeglab")
 
 # %%
-# All of this is about plotting. Source modeling uses a different sphere: the center of
-# MNE-Python's default sphere model is 40 mm above the origin (see
-# :func:`mne.make_sphere_model`). The ``"Fpz-T8-Oz-T7"`` montage fits this model better.
-# Once it is set on a recording, its 10-05 electrodes are 91 to 96 mm away from the
-# center, compared with 55 to 103 mm for the default equator. Positions measured on the
-# participant are preferable to both.
+# All of this is about plotting. Source modeling needs a head model.
+# :func:`mne.make_sphere_model` by default puts its center 40 mm above the origin. The
+# ``"Fpz-T8-Oz-T7"`` montage is closer to centered in this default model: once it is
+# set on a recording, its 10-05 electrodes are 91 to 96 mm from the center, compared
+# with 55 to 103 mm for the default equator. With ``r0="auto", head_radius="auto"``,
+# the sphere is instead fitted to the positions, of either montage (see
+# :ref:`sphx_glr_auto_examples_plot_on_surface.py`). A good fit to such a sphere says
+# nothing about a real head: for source modeling, use measured positions, or a
+# template on a head surface, such as ``"fsaverage_1005"``.

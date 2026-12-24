@@ -28,9 +28,9 @@ and the [API](https://eeg-positions.readthedocs.io/en/latest/api.html).
 You can also download the positions as files from the
 [`data/`](https://github.com/sappelhoff/eeg_positions/tree/main/data) directory.
 
-MNE-Python also ships the montages `spherical_1005`, `spherical_1010` (both without
-`Nz`), and `spherical_1020` computed with this package, see
-`mne.channels.make_standard_montage`.
+MNE-Python 1.13 or newer also ships the montages `spherical_1005`,
+`spherical_1010` (both without `Nz`), and `spherical_1020` computed with this package,
+see `mne.channels.make_standard_montage`.
 
 ## Installation
 
