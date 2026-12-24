@@ -21,7 +21,7 @@ def test_system_labels():
     """Check if systems have the correct number of labels."""
     assert len(SYSTEM1005) == 345
     assert len(SYSTEM1020) == 21
-    assert len(SYSTEM1010) == 71
+    assert len(SYSTEM1010) == 85
 
 
 def test_accepted_equators():
