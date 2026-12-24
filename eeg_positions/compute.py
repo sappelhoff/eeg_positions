@@ -436,14 +436,18 @@ def get_elec_coords(
     left = (-1.0, 0.0, 0.0)
     top = (0.0, 0.0, 1.0)
 
+    # the order in which names are added to `positions` is the order of rows in the
+    # returned table, if neither `elec_names` nor `sort` are used
     positions = dict(zip(equator.split("-") + ["Cz"], (front, right, back, left, top)))
 
-    # each contour starts from points on the contours before it
+    # the first, middle, and last point of each contour must be known already, either
+    # from the known locations or from the contours before it
     if equator == "Nz-T10-Iz-T9":
         for contour in CONTOUR_ORDER_Nz_EQUATOR:
             _add_points_along_contour(positions, contour)
     else:
         assert equator == "Fpz-T8-Oz-T7"
+        # the last five contours need points below the equator, which are added first
         for contour in CONTOUR_ORDER_Fpz_EQUATOR[:-5]:
             _add_points_along_contour(positions, contour)
 
@@ -461,7 +465,7 @@ def get_elec_coords(
         for contour in CONTOUR_ORDER_Fpz_EQUATOR[-5:]:
             _add_points_along_contour(positions, contour)
 
-    # based on our assumptions: Nz=NAS, T9=LPA, T10=RPA
+    # based on our assumptions: Nz=NAS, T9=LPA, T10=RPA (their order sets the row order)
     for landmark, label in [("NAS", "Nz"), ("RPA", "T10"), ("LPA", "T9")]:
         positions[landmark] = positions[label]
 
@@ -504,7 +508,7 @@ def get_elec_coords(
         radius = mne.defaults.HEAD_SIZE_DEFAULT
         ch_pos = {
             name: position * radius
-            for name, position in zip(coords["label"], xyz)
+            for name, position in zip(names, xyz)
             if name not in LANDMARKS
         }
         nasion, lpa, rpa = (
