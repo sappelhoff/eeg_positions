@@ -58,8 +58,14 @@ fig.gca().view_init(azim=70, elev=15)
 # ``"eeglab"`` takes the sphere from Fpz, T7, T8, and Oz. ``"auto"`` fits it to the
 # positions, which gives the same result here and does not require these four channels.
 
-# %%
-
 # We are also picking the 10-20 system now
 coords = get_elec_coords(system="1020", as_mne_montage=True, equator="Fpz-T8-Oz-T7")
 coords.plot(sphere="eeglab")
+
+# %%
+# All of this is about plotting. Source modeling uses a different sphere: the center of
+# MNE-Python's default sphere model is 40 mm above the origin (see
+# :func:`mne.make_sphere_model`). The ``"Fpz-T8-Oz-T7"`` montage fits this model better.
+# Once it is set on a recording, its 10-05 electrodes are 91 to 96 mm away from the
+# center, compared with 55 to 103 mm for the default equator. Positions measured on the
+# participant are preferable to both.
