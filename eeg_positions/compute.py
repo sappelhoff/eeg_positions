@@ -19,7 +19,6 @@ from eeg_positions.config import (
 )
 from eeg_positions.utils import (
     _add_points_along_contour,
-    _append_ps_to_df,
     _stereographic_projection,
     find_point_at_fraction,
 )
@@ -37,10 +36,11 @@ def get_alias_mapping():
     Returns
     -------
     alias_mapping : dict
-        A dictionary mapping electrode names to a list of alias
-        names. The keys are electrode names that are *not* in the
-        10-05 namespace, but they map to values that *are* in that
-        namespace. However, see also "Notes" below.
+        A dictionary mapping each electrode name to its alias, a str.
+        The keys are electrode names that are *not* in the 10-05
+        namespace. The values are names in the 10-05 namespace, or
+        canonical cEEGrid names like ``"ceegrid_L01"``.
+        However, see also "Notes" below.
 
     Notes
     -----
@@ -49,6 +49,8 @@ def get_alias_mapping():
     "LPA" position with some (x, y, z) offset in the coordinate
     system. These positions are returned with a mapping like:
     ``{"name": "alias+(x, y, z)"}``.
+    "A1" and "A2" lie slightly outside the ear points (LPA and RPA).
+    They are not at the height of the earlobe, which is lower.
 
     Examples
     --------
@@ -144,7 +146,7 @@ def _compute_ceegrid_coords(equator):
 
     """
     shift = 22.0 if equator == "Nz-T10-Iz-T9" else 0.0
-    records = []
+    positions = {}
     for label, (phi_b, theta_b) in CEEGRID_SPHERICAL.items():
         if shift != 0.0:
             phi = phi_b + shift if phi_b < 0 else phi_b - shift
@@ -155,8 +157,8 @@ def _compute_ceegrid_coords(equator):
         z = np.cos(phi_rad)
         x = np.sin(phi_rad) * np.cos(theta_rad)
         y = np.sin(phi_rad) * np.sin(theta_rad)
-        records.append({"label": label, "x": x, "y": y, "z": z})
-    return pd.DataFrame(records)
+        positions[label] = (x, y, z)
+    return positions
 
 
 def get_available_elec_names(system="all"):
@@ -174,6 +176,11 @@ def get_available_elec_names(system="all"):
     -------
     elec_names : list of str
         The electrode names for which positions are available.
+
+    Raises
+    ------
+    ValueError
+        If `system` is not one of the options above.
 
     See Also
     --------
@@ -202,11 +209,10 @@ def get_available_elec_names(system="all"):
             SYSTEM1005 + LANDMARKS + SYSTEM_CEEGRID + list(get_alias_mapping().keys())
         ),
     }
-    system_key = system.lower() if isinstance(system, str) else system
-    elec_names = elec_names.get(system_key, None)
+    elec_names = elec_names.get(system.lower()) if isinstance(system, str) else None
     if elec_names is None:
         raise ValueError(f"Unknown input for `system`: {system}")
-    return elec_names
+    return list(elec_names)
 
 
 def get_elec_coords(
@@ -226,8 +232,11 @@ def get_elec_coords(
     ----------
     system : "1020" | "1010" | "1005" | "ceegrid"
         Specify the electrodes for which to return coordinates.
-        ``"1020"`` returns all electrodes of the 10-20 system, and so on.
-        For an overview of the systems, see [1]_.
+        ``"1020"`` returns all electrodes of the 10-20 system, and so on. "A1" and
+        "A2" are not among them; request them through `elec_names`.
+        For an overview of the systems, see [1]_. ``"1010"`` has the 85 electrodes of
+        its Fig. 1. Eight of them (AF1, AF2, AF5, AF6, PO1, PO2, PO5, and PO6) are
+        only implicit in the original 10-10 system.
         Defaults to ``"1005"``.
         A more specific selection of electrodes to return can be done with
         the `elec_names` parameter, including some electrodes that are not
@@ -238,45 +247,44 @@ def get_elec_coords(
         All electrodes that are part of the ``"1005"`` system are available,
         and this includes by definition all electrodes of the
         ``"1010"`` and ``"1020"`` systems.
-        Additionally, several extra electrodes are made available.
+        Additionally, several extra electrodes are made available. The older names
+        "T3", "T4", "T5", and "T6" are not; use "T7", "T8", "P7", and "P8".
         Use :func:`get_available_elec_names` and
         :func:`get_alias_mapping` for more information.
-        If ``None``, all electrode specified in `system` are returned.
+        The list must not be empty, and must not contain a name more than once.
+        If ``None``, all electrodes of `system` and the landmarks are returned.
         Defaults to ``None``.
     drop_landmarks : bool
-        If True, drop anatomical landmarks (NAS, LPA, RPA)
-        from the coordinate data before returning `coords`. Dropping can be helpful,
-        because in our model NAS, LPA, and RPA coincide with Nz, T9, and T10
-        respectively.
-        Defaults to ``True``.
+        If True, drop the anatomical landmarks (NAS, LPA, RPA) from `coords`, even if
+        they are listed in `elec_names`. This can be helpful, because in our model
+        NAS, LPA, and RPA coincide with Nz, T9, and T10 respectively.
+        Defaults to ``False``.
     dim : "2d" | "3d"
         Return `coords` either in 2D (x, y) or 3D (x, y, z). If ``"2d"`` is
         selected, the coordinates are first computed as 3D, and then projected
-        to 2D using a stereographic projection.
+        to 2D using a stereographic projection. It keeps small shapes, but enlarges
+        areas towards the edge of the head. MNE-Python and EEGLAB use an azimuthal
+        equidistant projection instead, which places the same electrodes further out
+        inside the head outline.
         Defaults to ``"2d"``.
     as_mne_montage : bool
-        If True, return `coords` as an ``mne.channels.DigMontage`` object. In that
-        case, the `drop_landmarks` and `dim` parameters are set to ``False`` and
-        ``"3d"`` respectively, ignoring the values that were actually passed.
-        This is done because the anatomical landmarks are needed to "fit" the
-        coordinates to the mne system, and because ``mne.channels.DigMontage``objects
-        always contain 3D values. If ``True``, a recent version of ``mne`` is required.
-        Defaults to ``False``, returning `coords` as a ``pandas.DataFrame`` object.
-    equator_contour : "Nz-T10-Iz-T9" | "Fpz-T8-Oz-T7"
-        Control which contour line of electrodes should be at the equator of
-        the sphere. Both permissible options (``"Nz-T10-Iz-T9"`` or ``"Fpz-T8-Oz-T7"``)
-        are reasonable assumptions.
-        Selecting ``"Nz-T10-Iz-T9"`` is recommended, because the electrodes Nz, T9,
-        and T10 correspond to the anatomical landmarks NAS, LPA, and RPA in
-        our spherical head model (see Notes section).
-        Thus, the anatomical landmarks lie on the equator,
-        and all electrodes are drawn inside a circule head shape
-        when projecting to 2D.
-        The option to select ``"Fpz-T8-Oz-T7"`` is provided (but not recommended),
-        because this contour line corresponds to where the head circumference
-        would be measured for real humans. However, when selecting ``"Fpz-T8-Oz-T7"``
-        as the equator, several electrodes may be drawn outside a circular
-        head shape when projecting to 2D.
+        If True, return `coords` as an ``mne.channels.DigMontage`` object, which
+        requires ``mne``. It always holds 3D positions and the three landmarks, so
+        `drop_landmarks` and `dim` are ignored. Its coordinate frame depends on
+        `equator`, see Notes. Defaults to ``False``, returning `coords` as a
+        ``pandas.DataFrame`` object.
+    equator : "Nz-T10-Iz-T9" | "Fpz-T8-Oz-T7"
+        Which contour line of electrodes is at the equator of the sphere. Both
+        options are reasonable assumptions.
+        With ``"Nz-T10-Iz-T9"`` (recommended for plotting), the electrodes Nz, T9,
+        and T10, which correspond to the landmarks NAS, LPA, and RPA, lie on the
+        equator, and all ``"1005"`` electrodes are drawn inside or on a circular head
+        shape in 2D.
+        "A1", "A2", and the 10 of 20 cEEGrid electrodes below the equator are drawn
+        outside.
+        With ``"Fpz-T8-Oz-T7"``, the equator is where the head circumference would be
+        measured on a real head. The landmarks and many electrodes then lie below it,
+        and are drawn outside of the head shape in 2D.
         Defaults to ``"Nz-T10-Iz-T9"``.
     sort : bool
         Whether to sort the returned coordinates alphabetically. If ``False`` (default),
@@ -287,10 +295,18 @@ def get_elec_coords(
     coords : pandas.DataFrame | mne.channels.DigMontage
         The standard EEG electrode coordinates as computed on a sphere.
         Either returned as a pandas DataFrame object with the columns
-        ``"label"``, ``"x"``, ``"y"``, and ``"z"``
-        (only if `dim` is ``"3d"``),
+        ``"label"``, ``"x"``, ``"y"``, and, if `dim` is ``"3d"``, ``"z"``,
         or as an ``mne.channels.DigMontage`` object if `as_mne_montage`
         is ``True``.
+
+    Raises
+    ------
+    ValueError
+        If an argument has an invalid value, if `elec_names` is empty, contains an
+        unknown or repeated name, or names one position twice (for example "M1" and
+        "TP9").
+    ImportError
+        If `as_mne_montage` is ``True`` and ``mne`` is not installed.
 
     See Also
     --------
@@ -299,41 +315,43 @@ def get_elec_coords(
 
     Notes
     -----
-    We are modelling the coordinate system as if a subject's head was
-    a sphere.
-    Coordinates are computes according to a "RAS" coordinate system
-    (Right, Anterior, Superior). That is, from a subject's perspective
-    the x-axis points from the left to the right,
-    the y-axis points to the front (anterior direction), and
-    the z-axis points up (superior direction).
-    For example a point on the subject's left side will have a
-    negative ``x`` coordinate value.
+    Coordinates are computed in a "RAS" coordinate system (Right, Anterior,
+    Superior): from the subject's perspective, the x-axis points to the right, the
+    y-axis to the front, and the z-axis up.
 
-    The location of the origin of the sphere depends on the argument to
-    the `equator` parameter.
-
-    In the recommended case ``"Nz-T10-Iz-T9"``,
-    the coordinate system is based on anatomical landmarks:
-    The left preauricular point (LPA), the right preauricular
-    point (RPA), and the nasion (NAS).
-    The x-axis goes from LPA through RPA, the y-axis goes orthogonally
-    to the x-axis through NAS, and the z-axis goes orthogonally
-    upwards from the xy-plane, going directly through the vertex
-    of the sphere, coinciding with the ``"Cz"`` electrode position.
-    In that case, the origin of the sphere lies somewhere between the ears,
-    but not necessarily exactly in the middle.
-
-    If the option is selected to put the equator on the ``"Fpz-T8-Oz-T7"``
-    contour, the anatomical landmarks end up *below* the equator, and
-    the origin of the sphere lies somewhere between the ``"T7"`` and ``"T8"``
-    electrode positions.
+    With ``"Nz-T10-Iz-T9"``, the origin of the sphere lies midway between LPA and
+    RPA, the y-axis goes through NAS, and the z-axis through "Cz". With
+    ``"Fpz-T8-Oz-T7"``, the origin lies midway between "T7" and "T8", and the
+    landmarks are *below* the equator.
 
     The units of the coordinate system are arbitrary, because all coordinates
-    are computed on a unit sphere (that is, a sphere with radius 1).
+    are computed on a unit sphere (that is, a sphere with radius 1). "A1" and "A2"
+    lie slightly outside of it.
+
+    If `as_mne_montage` is ``True``, the coordinates are in meters, on a sphere
+    with a radius of 95 mm. In the "head" coordinate frame of MNE-Python, the
+    landmarks lie at ``z = 0``. This is the case for ``"Nz-T10-Iz-T9"``, so that
+    montage is in the "head" frame. For ``"Fpz-T8-Oz-T7"``, the landmarks lie
+    36.4 mm lower, and the coordinate frame of the montage is "unknown".
+    MNE-Python then aligns the positions by the landmarks when the montage is
+    set (for example with ``raw.set_montage``), which moves them up by 36.4 mm.
+    To use the montage itself in the "head" frame, for example to transform it to
+    another frame or to combine it with a montage in the "head" frame, convert it
+    with ``mne.channels.transform_to_head(montage)``.
+
+    For plotting with MNE-Python: with the default equator, leave ``sphere`` out; with
+    the other one, pass ``sphere="auto"``. See the
+    :ref:`MNE-Python example <sphx_glr_auto_examples_use_mne.py>`.
+
+    For source modeling, the default sphere model of MNE-Python fits the
+    ``"Fpz-T8-Oz-T7"`` positions better, see the same example. But source modeling
+    with idealized positions on a sphere is not very meaningful with either equator.
+    Use measured positions or a template on a realistic head instead.
 
     For the cEEGrid array (``system="ceegrid"``), idealized coordinates are
     derived from the BESA spherical coordinates in Martin Bleichner's
-    cEEGrid EEGLAB plugin (``elec_cEEGrid.elp``; [2]_).
+    cEEGrid EEGLAB plugin (``elec_cEEGrid.elp``; [2]_). For the array itself, see
+    [3]_.
 
     References
     ----------
@@ -359,8 +377,7 @@ def get_elec_coords(
         "1005": SYSTEM1005,
         "ceegrid": SYSTEM_CEEGRID,
     }
-    system_key = system.lower() if isinstance(system, str) else system
-    system = systems.get(system_key, None)
+    system = systems.get(system.lower()) if isinstance(system, str) else None
     if system is None:
         raise ValueError(f"`system` must be one of {list(systems.keys())}.")
 
@@ -368,9 +385,11 @@ def get_elec_coords(
         elec_names = []
     elif not isinstance(elec_names, list):
         raise ValueError("`elec_names` must be a list of str or None.")
-    else:
-        elec_names = list(elec_names)
-    orig_elec_names = list(elec_names)
+    elif len(elec_names) == 0:
+        raise ValueError(
+            "`elec_names` must not be empty. Use None to get all electrodes "
+            "of `system`."
+        )
 
     available_elec_names = get_available_elec_names()
     bad_elec_names = set(elec_names) - set(available_elec_names)
@@ -382,55 +401,33 @@ def get_elec_coords(
         )
         raise ValueError(msg)
 
+    repeated = sorted({name for name in elec_names if elec_names.count(name) > 1})
+    if len(repeated) > 0:
+        raise ValueError(f"`elec_names` must not contain repeated names: {repeated}")
+
     dims = ["2d", "3d"]
     if dim not in dims:
         raise ValueError(f"`dim` must be one of {dims}.")
 
     for val, name in zip(
-        (as_mne_montage, drop_landmarks), ("as_mne_montage", "drop_landmarks")
+        (as_mne_montage, drop_landmarks, sort),
+        ("as_mne_montage", "drop_landmarks", "sort"),
     ):
-        if not isinstance(val, bool):
+        if not isinstance(val, (bool, np.bool_)):
             raise ValueError(f"`{name}` must be a boolean value, but found: {val}")
 
-    # handle aliases
-    # --------------
-    # get dict of aliases
+    # check that one position is not specified twice
     alias_mapping = get_alias_mapping()
-
-    # aliases that are in "alias+(x, y, z)" syntax are handled last (special treatment)
-    elec_names_special = []
-
-    # for position computation we rename all electrodes to the 10-05 namespace,
-    # then before returning, we use the `elec_names_replaced` dict to map the
-    # names back to what the users wants
-    elec_names_replaced = {}
-    elec_names_replaced_special = {}
+    used_aliases = []
     for name in elec_names:
-        # skip all elec_names that are not aliases: These are fine as they are
-        if name not in alias_mapping:
-            continue
-
-        # check that one position is not specified twice
-        alias = alias_mapping[name]
-        if alias in elec_names:
-            msg = (
-                f"You specified the same electrode position using two aliases: "
-                f"{name}, {alias}. Remove one of them from `elec_names`."
-            )
-            raise ValueError(msg)
-
-        # replace the elec_name with its alias
-        if "+(" not in alias:
-            # for simple cases we know that an alias is in the 10-05 namespace
-            elec_names[elec_names.index(name)] = alias
-            elec_names_replaced[alias] = name
-        else:
-            # however, some cases are specified using an "alias+(x, y, z)" format
-            # we compute these electrodes as the last positions (special treatment)
-            assert "+(" in alias
-            elec_names_special.append(alias)
-            alias_name, _ = alias.split("+")
-            elec_names_replaced_special[alias_name] = name
+        if name in alias_mapping:
+            alias = alias_mapping[name]
+            if alias in elec_names or alias in used_aliases:
+                raise ValueError(
+                    f"You specified the same electrode position using two aliases: "
+                    f"{name}, {alias}. Remove one of them from `elec_names`."
+                )
+            used_aliases.append(alias)
 
     # calculate positions
     # -------------------
@@ -441,116 +438,62 @@ def get_elec_coords(
     left = (-1.0, 0.0, 0.0)
     top = (0.0, 0.0, 1.0)
 
-    d = {
-        "label": equator.split("-") + ["Cz"],
-        "x": [front[0], right[0], back[0], left[0], top[0]],
-        "y": [front[1], right[1], back[1], left[1], top[1]],
-        "z": [front[2], right[2], back[2], left[2], top[2]],
-    }
+    # the order in which names are added to `positions` is the order of rows in the
+    # returned table, if neither `elec_names` nor `sort` are used
+    positions = dict(zip(equator.split("-") + ["Cz"], (front, right, back, left, top)))
 
-    df = pd.DataFrame.from_dict(d)
-
-    # check the order of contours to draw based on known locations
+    # the first, middle, and last point of each contour must be known already, either
+    # from the known locations or from the contours before it
     if equator == "Nz-T10-Iz-T9":
-        contour_order = CONTOUR_ORDER_Nz_EQUATOR
+        for contour in CONTOUR_ORDER_Nz_EQUATOR:
+            _add_points_along_contour(positions, contour)
     else:
         assert equator == "Fpz-T8-Oz-T7"
-        contour_order = CONTOUR_ORDER_Fpz_EQUATOR[:-5]
-        contour_order_late = CONTOUR_ORDER_Fpz_EQUATOR[-5:]
+        # the last five contours need points below the equator, which are added first
+        for contour in CONTOUR_ORDER_Fpz_EQUATOR[:-5]:
+            _add_points_along_contour(positions, contour)
 
-    # draw everything that we can draw
-    for contour in contour_order:
-        df = _add_points_along_contour(df, contour)
+        # extend the midlines below the equator, in steps of the same size as above
+        step = 1 / (len(CONTOUR_ORDER_Fpz_EQUATOR[0]) - 1)
+        for arc, labels in [
+            ((front, top, back), ("OIz", "Iz")),
+            ((back, top, front), ("NFpz", "Nz")),
+            ((left, top, right), ("T10h", "T10")),
+            ((right, top, left), ("T9h", "T9")),
+        ]:
+            for i, label in enumerate(labels, start=1):
+                positions[label] = find_point_at_fraction(*arc, frac=1 + i * step)
 
-    # for the Fpz equator, we need to compute some points "manually"
-    # before drawing final contours
-    if equator == "Fpz-T8-Oz-T7":
-        frac_modifier = 1 / (len(CONTOUR_ORDER_Fpz_EQUATOR[0]) - 1)
-        other_ps = {}
-        p_to_find = ["OIz", "Iz", "NFpz", "Nz", "T10h", "T10", "T9h", "T9"]
-        p_fracs = [1, 2, 1, 2, 1, 2, 1, 2]
-        p_arc = (
-            [(front, top, back)] * 2
-            + [(back, top, front)] * 2
-            + [(left, top, right)] * 2
-            + [(right, top, left)][::-1] * 2
-        )
+        for contour in CONTOUR_ORDER_Fpz_EQUATOR[-5:]:
+            _add_points_along_contour(positions, contour)
 
-        for label, frac, arc in zip(p_to_find, p_fracs, p_arc):
-            other_ps[label] = find_point_at_fraction(
-                *arc, frac=1 + (frac * frac_modifier)
-            )
+    # based on our assumptions: Nz=NAS, T9=LPA, T10=RPA (their order sets the row order)
+    for landmark, label in [("NAS", "Nz"), ("RPA", "T10"), ("LPA", "T9")]:
+        positions[landmark] = positions[label]
 
-        # append to data frame
-        df = _append_ps_to_df(df, other_ps)
+    positions |= _compute_ceegrid_coords(equator)
 
-        # draw final contours for Fpz equator
-        for contour in contour_order_late:
-            df = _add_points_along_contour(df, contour)
+    for name in elec_names:
+        if name in alias_mapping:
+            # an alias can have an offset: "alias+(x, y, z)"
+            alias, _, offset = alias_mapping[name].partition("+")
+            positions[name] = positions[alias]
+            if offset:
+                positions[name] = np.add(positions[alias], ast.literal_eval(offset))
 
-    # get landmark coordinates
-    # ------------------------
-    # based on our assumptions: Nz=NAS, T9=LPA, T10=RPA
-    tmp = df.loc[df["label"].isin(["Nz", "T9", "T10"]), :].copy()
-    tmp.loc[:, "label"] = tmp["label"].replace(
-        to_replace=dict(Nz="NAS", T9="LPA", T10="RPA")
-    )
-    df = pd.concat([df, tmp], ignore_index=True)
-
-    # add ceegrid coordinates
-    ceegrid_df = _compute_ceegrid_coords(equator)
-    df = pd.concat([df, ceegrid_df], ignore_index=True)
-
-    # if we need to return an mne montage, we need the actual coordinates
-    # as ndarrays
-    if as_mne_montage:
-        # based on our assumptions: Nz=NAS, T9=LPA, T10=RPA
-        landmark_pos = df.set_index("label").to_dict("index")
-        for label in ["NAS", "LPA", "RPA"]:
-            landmark_pos[label] = np.asarray(list(landmark_pos[label].values()))
-
-    # subselect electrodes
-    # --------------------
+    # select and order electrodes
+    # ---------------------------
     if len(elec_names) > 0:
-        selection = df.label.isin(elec_names)
-        df_selection = df.loc[selection, :].copy()
+        names = elec_names
     else:
-        selection = df.label.isin(system + LANDMARKS)
-        df_selection = df.loc[selection, :].copy()
-
-    # add special elec positions
-    pos_to_add = {}
-    for elec in elec_names_special:
-        name, modifier_str = elec.split("+")
-        modifier = np.array(ast.literal_eval(modifier_str))
-        original = df.loc[df["label"] == name, ["x", "y", "z"]].to_numpy()
-        x, y, z = np.squeeze(original + modifier)
-
-        for col, val in zip(["label", "x", "y", "z"], [name, x, y, z]):
-            pos_to_add[col] = pos_to_add.get(col, []) + [val]
-
-    # re-name aliases of special elec positions, then add
-    pos_to_add_df = pd.DataFrame.from_dict(pos_to_add)
-    if len(pos_to_add_df) > 0:
-        pos_to_add_df.loc[:, "label"] = pos_to_add_df["label"].replace(
-            to_replace=elec_names_replaced_special
-        )
-        df_selection = pd.concat([df_selection, pos_to_add_df], ignore_index=True)
-
-    # re-rename remaining aliases
-    df_selection.loc[:, "label"] = df_selection["label"].replace(
-        to_replace=elec_names_replaced
-    )
-
-    df_selection = df_selection.drop_duplicates(subset=["label"], keep="last")
+        selection = set(system + LANDMARKS)
+        names = [name for name in positions if name in selection]
     if sort:
-        df_selection = df_selection.sort_values(by="label")
-    elif len(orig_elec_names) > 0:
-        df_selection = (
-            df_selection.set_index("label")
-            .reindex(list(dict.fromkeys(orig_elec_names)))
-            .reset_index()
-        )
+        names = sorted(names)
+
+    xyz = np.array([positions[name] for name in names])
+    x, y, z = xyz.T
+    coords = pd.DataFrame({"label": names, "x": x, "y": y, "z": z})
 
     # return as mne DigMontage object (or not)
     # ----------------------------------------
@@ -563,52 +506,39 @@ def get_elec_coords(
                 "if `as_mne_montage` is True, you must have mne installed."
             )
 
-        # now convert to DigMontage
-        # NOTE: set to MNE default head size radius (in meters)
-        ch_pos_from_df = df_selection.set_index("label").to_dict("index")
-        ch_pos = {}
-        for key, val in ch_pos_from_df.items():
-            if key in ["NAS", "LPA", "RPA"]:
-                # landmarks are not electrode positions
-                continue
-
-            ch_pos[key] = (
-                np.asarray(list(val.values())) * mne.defaults.HEAD_SIZE_DEFAULT
-            )
-
-        NAS = landmark_pos["NAS"] * mne.defaults.HEAD_SIZE_DEFAULT
-        LPA = landmark_pos["LPA"] * mne.defaults.HEAD_SIZE_DEFAULT
-        RPA = landmark_pos["RPA"] * mne.defaults.HEAD_SIZE_DEFAULT
-
-        coords = mne.channels.make_dig_montage(
-            ch_pos=ch_pos, nasion=NAS, lpa=LPA, rpa=RPA, coord_frame="head"
+        # scale to the MNE default head size radius (in meters)
+        radius = mne.defaults.HEAD_SIZE_DEFAULT
+        ch_pos = {
+            name: position * radius
+            for name, position in zip(names, xyz)
+            if name not in LANDMARKS
+        }
+        nasion, lpa, rpa = (
+            np.array(positions[landmark]) * radius for landmark in ("NAS", "LPA", "RPA")
         )
 
-        # return early
-        return coords
-
-    # drop landmarks (or not)
-    # -----------------------
-    if drop_landmarks:
-        df_selection = df_selection[~df_selection["label"].isin(["NAS", "LPA", "RPA"])]
+        # the landmarks are at z = 0, as the "head" frame requires, only if they
+        # are on the equator; mne aligns montages in the "unknown" frame
+        coord_frame = "head" if equator == "Nz-T10-Iz-T9" else "unknown"
+        return mne.channels.make_dig_montage(
+            ch_pos=ch_pos, nasion=nasion, lpa=lpa, rpa=rpa, coord_frame=coord_frame
+        )
 
     # project to 2d (or not)
     # ----------------------
     if dim == "2d":
-        xs, ys = _stereographic_projection(
-            df_selection["x"].to_numpy(),
-            df_selection["y"].to_numpy(),
-            df_selection["z"].to_numpy(),
-        )
-        df_selection = df_selection.loc[:, ["label", "x", "y"]]
-        df_selection.loc[:, "x"] = xs
-        df_selection.loc[:, "y"] = ys
+        coords["x"], coords["y"] = _stereographic_projection(x, y, z)
+        coords = coords.drop(columns="z")
 
-    coords = df_selection.reset_index(drop=True)
+    # drop landmarks (or not)
+    # -----------------------
+    if drop_landmarks:
+        coords = coords[~coords["label"].isin(LANDMARKS)].reset_index(drop=True)
+
     return coords
 
 
-def _produce_files_and_do_x(x="save"):
+def _produce_files_and_do_x(x="save", folder=None):
     """Produce electrode positions and save them.
 
     Parameters
@@ -616,6 +546,9 @@ def _produce_files_and_do_x(x="save"):
     x : str
         What to do after producing each file. Can be "save", or "compare" to
         compare the produced file to a previously saved file.
+    folder : str | pathlib.Path | None
+        Where to save the files, or where to find the previously saved files.
+        Defaults to ``None``, using the ``data`` folder of the repository.
 
     Notes
     -----
@@ -628,7 +561,8 @@ def _produce_files_and_do_x(x="save"):
     # which decimal precision to use for saving the data
     precision = 4
 
-    fpath = Path(__file__).resolve().parent / ".." / "data"
+    if folder is None:
+        folder = Path(__file__).resolve().parent / ".." / "data"
     # For each equator for each system for both 2D and 3D
     for equator in ACCEPTED_EQUATORS:
         for system in ["1020", "1010", "1005", "ceegrid"]:
@@ -643,7 +577,7 @@ def _produce_files_and_do_x(x="save"):
                     sort=True,
                 )
 
-                fname = fpath / f"{equator}" / f"standard_{system}_{dim}.tsv"
+                fname = Path(folder) / f"{equator}" / f"standard_{system}_{dim}.tsv"
 
                 if x == "save":
                     Path(fname).parent.mkdir(parents=True, exist_ok=True)
@@ -662,4 +596,5 @@ def _produce_files_and_do_x(x="save"):
                     data_read = coords_read[cols]
                     data_produced = coords[cols].round(precision)
 
+                    np.testing.assert_array_equal(coords_read["label"], coords["label"])
                     np.testing.assert_allclose(data_read, data_produced)

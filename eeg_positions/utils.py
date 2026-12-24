@@ -1,7 +1,6 @@
 """Functions to calculate and plot standard EEG electrode position systems."""
 
 import numpy as np
-import pandas as pd
 
 
 def find_point_at_fraction(p1, p2, p3, frac):
@@ -12,7 +11,8 @@ def find_point_at_fraction(p1, p2, p3, frac):
     distance on an arc spanning from `p1` over `p2` to `p3`. Given this
     assumption, for fractions of zero, `point` will equal `p1`; for fractions
     of one, `point` will equal `p3`; and for fractions of one half, `point`
-    will equal `p2` [1]_.
+    will be the middle of the arc, which equals `p2` only if `p2` is halfway
+    between `p1` and `p3` [1]_.
 
     Parameters
     ----------
@@ -25,7 +25,8 @@ def find_point_at_fraction(p1, p2, p3, frac):
     Returns
     -------
     point : tuple
-        The x, y, z cartesian coordinates of the point at fraction.
+        The x, y, z cartesian coordinates of the point at fraction,
+        rounded to 4 decimals.
 
     Notes
     -----
@@ -42,17 +43,18 @@ def find_point_at_fraction(p1, p2, p3, frac):
 
     Examples
     --------
+    >>> import numpy as np
     >>> p1 = (1., 0., 0.)
     >>> p2 = (0., 0., 1.)
     >>> p3 = (-1., 0., 0.)
-    >>> find_point_at_fraction(p1, p2, p3, frac=0.)
-    (1.0, 0.0, 0.0)
-    >>> find_point_at_fraction(p1, p2, p3, frac=.5)
-    (0.0, 0.0, 1.0)
-    >>> find_point_at_fraction(p1, p2, p3, frac=1.)
-    (-1.0, 0.0, 0.0)
-    >>> find_point_at_fraction(p1, p2, p3, frac=.3)
-    (0.5878, 0.0, 0.809)
+    >>> np.array(find_point_at_fraction(p1, p2, p3, frac=0.))
+    array([1., 0., 0.])
+    >>> np.array(find_point_at_fraction(p1, p2, p3, frac=.5))
+    array([0., 0., 1.])
+    >>> np.array(find_point_at_fraction(p1, p2, p3, frac=1.))
+    array([-1.,  0.,  0.])
+    >>> np.array(find_point_at_fraction(p1, p2, p3, frac=.3))
+    array([0.5878, 0.    , 0.809 ])
 
     """
     # Unpack the point tuples
@@ -93,7 +95,7 @@ def find_point_at_fraction(p1, p2, p3, frac):
     zc = d * zn
 
     # Construct a 2D coordinate system with the unit circle corresponding
-    # to the above circle with first axis towards p1 and second towards p2:
+    # to the above circle with first axis towards p1:
     # 2D U axis unit vector
     xu = x1 - xc
     yu = y1 - yc
@@ -103,13 +105,6 @@ def find_point_at_fraction(p1, p2, p3, frac):
     xv = yn * zu - zn * yu
     yv = zn * xu - xn * zu
     zv = xn * yu - yn * xu
-
-    # Choose V axis towards (x2, y2, z2)
-    v2 = (x2 - xc) * xv + (y2 - yc) * yv + (z2 - zc) * zv
-    if v2 < 0.0:
-        xv = -xv
-        yv = -yv
-        zv = -zv
 
     # Find theta, the positive plane angle towards p3 (x3, y3, z3).
     xt = x3 - xc
@@ -124,6 +119,19 @@ def find_point_at_fraction(p1, p2, p3, frac):
         # Add 360 degrees, or 2*Pi in radians, to make it positive
         theta = theta + 2 * np.pi
 
+    # The normal vector is built from p1, p2, p3 in this order, so positive angles
+    # go from p1 over p2 to p3. The rounding of nearly collinear points can reverse
+    # the normal vector. Then p2 comes after p3, and the arc runs the other way.
+    # Below 180 degrees, p2 after p3 only means that rounding swapped the two.
+    x2c = x2 - xc
+    y2c = y2 - yc
+    z2c = z2 - zc
+    theta2 = np.arctan2(
+        x2c * xv + y2c * yv + z2c * zv, x2c * xu + y2c * yu + z2c * zu
+    ) % (2 * np.pi)
+    if theta2 > max(theta, np.pi):
+        theta = theta - 2 * np.pi
+
     # Now calculate coordinates at fraction
     x = xc + xu * np.cos(frac * theta) + xv * np.sin(frac * theta)
     y = yc + yu * np.cos(frac * theta) + yv * np.sin(frac * theta)
@@ -135,114 +143,31 @@ def find_point_at_fraction(p1, p2, p3, frac):
     return point
 
 
-def _add_points_along_contour(df, contour):
-    """Compute points along `contour` and add them to `df`.
+def _add_points_along_contour(positions, contour):
+    """Compute points along `contour` and add them to `positions`.
+
+    The first, middle, and last point of `contour` must be in `positions` already.
+    Points that are already in `positions` are not changed.
 
     Parameters
     ----------
-    df : pandas.DataFrame
-        The data with columns ["label", "x", "y", "z"].
+    positions : dict
+        Each key is a label, with a tuple value of (x, y, z)
+        coordinates. Modified in place.
     contour : list of str
         Each entry in `contour` is the label of a point, and
         all points in `contour` are ordered. Must be of length
         17 or 21.
 
-    Returns
-    -------
-    df : pandas.DataFrame
-        The data with columns ["label", "x", "y", "z"] and
-        new points (rows in `df`) along `contour` added.
-
     """
-    contour_len = len(contour)
-    if contour_len == 21:
-        midpoint_idx = 10
-    elif contour_len == 17:
-        midpoint_idx = 8
-    else:
-        raise ValueError(f"contour must be of len 17 or 21 but is {contour_len}")
+    if len(contour) not in (17, 21):
+        raise ValueError(f"contour must be of len 17 or 21 but is {len(contour)}")
 
-    # Get the reference points from data frame
-    p1 = _get_xyz(df, contour[0])
-    p2 = _get_xyz(df, contour[midpoint_idx])
-    p3 = _get_xyz(df, contour[-1])
-
-    # Calculate all other points at fractions of distance
-    other_ps = {}
+    n_steps = len(contour) - 1
+    p1, p2, p3 = (positions[contour[i]] for i in (0, n_steps // 2, n_steps))
     for i, label in enumerate(contour):
-        other_ps[label] = find_point_at_fraction(
-            p1, p2, p3, frac=i / (len(contour) - 1)
-        )
-
-    # Append to data frame
-    df = _append_ps_to_df(df, other_ps)
-    return df
-
-
-def _append_ps_to_df(df, ps):
-    """Add points `ps` to data frame `df`.
-
-    This function removes duplicates from `df`, always keeping
-    the first entry it finds.
-
-    Parameters
-    ----------
-    df : pandas.DataFrame
-        The data with columns ["label", "x", "y", "z"].
-    ps : dict
-        Each key is a label, with a tuple value of (x, y, z)
-        coordinates.
-
-    Returns
-    -------
-    df : pandas.DataFrame
-        The data with columns ["label", "x", "y", "z"],
-        and `ps` added.
-
-    """
-    tmp = pd.DataFrame.from_dict(ps, orient="index")
-    tmp.columns = ["x", "y", "z"]
-    tmp["label"] = tmp.index
-    df = pd.concat([df, tmp], ignore_index=True)
-
-    # Remove duplicates, keeping the first computations
-    df = df.drop_duplicates(subset="label", keep="first")
-    return df
-
-
-# Convenient helper function to access xyz coordinates from df
-def _get_xyz(df, label):
-    """Get xyz coordinates from a pandas data frame.
-
-    Parameters
-    ----------
-    df : pandas.DataFrame
-        Data frame with (at least) columns x, y, z, label.
-    label : str
-        Electrode label for which to get x, y, z from `df`.
-
-    Returns
-    -------
-    x, y, z : float
-        Positions of electrodes on a unit sphere.
-
-    """
-    # Check that all labels are present
-    for var in ["label", "x", "y", "z"]:
-        if var not in df.columns:
-            raise ValueError(f"df must contain a column '{var}'")
-
-    # Check we get exactly one row of data
-    subdf = df[df["label"] == label]
-    nrows = subdf.shape[0]
-    if nrows == 0 or nrows > 1:
-        raise ValueError(f"Expected one row of data but got: {nrows}")
-
-    # Get the data
-    x = float(df[df["label"] == label]["x"].iloc[0])
-    y = float(df[df["label"] == label]["y"].iloc[0])
-    z = float(df[df["label"] == label]["z"].iloc[0])
-    return x, y, z
+        if label not in positions:
+            positions[label] = find_point_at_fraction(p1, p2, p3, frac=i / n_steps)
 
 
 def _get_coords_on_circle(cx=0, cy=0, r=1, steps=180 / 20):
@@ -289,12 +214,12 @@ def _stereographic_projection(x, y, z, scale=1.0):
     """Calculate the stereographic projection.
 
     Given a unit sphere with radius ``r = 1`` and center at
-    The origin. Project the point ``p = (x, y, z)`` from the
-    sphere's South pole ``(0, 0, -1)`` onto a tangent plane
-    on the sphere's North pole ``(0, 0, 1)``. The resulting
-    point is ``p' = (x', y')``.
+    the origin. Project the point ``p = (x, y, z)`` from the
+    sphere's South pole ``(0, 0, -1)`` onto the plane through
+    the sphere's equator (``z = 0``). The resulting point is
+    ``p' = (x', y')``.
 
-    ``x', y' = (1 / (x + z)), (1 / (y + z))``
+    ``x', y' = x / (1 + z), y / (1 + z)``
 
     Parameters
     ----------

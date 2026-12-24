@@ -560,7 +560,13 @@ SYSTEM1020 = [
 SYSTEM1010 = SYSTEM1020 + [
     "Nz",
     "AF7",
+    "AF5",
+    "AF3",
+    "AF1",
     "AFz",
+    "AF2",
+    "AF4",
+    "AF6",
     "AF8",
     "F9",
     "F5",
@@ -585,6 +591,7 @@ SYSTEM1010 = SYSTEM1020 + [
     "C2",
     "C6",
     "T10",
+    "TP9",
     "TP7",
     "CP5",
     "CP3",
@@ -594,6 +601,7 @@ SYSTEM1010 = SYSTEM1020 + [
     "CP4",
     "CP6",
     "TP8",
+    "TP10",
     "P9",
     "P5",
     "P1",
@@ -602,7 +610,13 @@ SYSTEM1010 = SYSTEM1020 + [
     "P10",
     "PO9",
     "PO7",
+    "PO5",
+    "PO3",
+    "PO1",
     "POz",
+    "PO2",
+    "PO4",
+    "PO6",
     "PO8",
     "PO10",
     "I1",
@@ -629,8 +643,10 @@ LANDMARKS = ["LPA", "RPA", "NAS"]
 # These coordinates use BESA spherical format:
 # - phi: coronal angle measured from the vertical vertex (Cz = 0 deg;
 #   positive toward right ear, negative toward left ear).
-# - theta: azimuthal angle in horizontal plane (0 deg toward right ear,
-#   +90 deg toward nose / anterior, -90 deg toward occiput / posterior).
+# - theta: azimuthal angle in horizontal plane, measured from the ear on the side
+#   given by the sign of phi. For the right side (phi > 0), positive angles are
+#   toward the nose / anterior; for the left side (phi < 0), positive angles are
+#   toward the occiput / posterior.
 SYSTEM_CEEGRID = [
     "ceegrid_L01",
     "ceegrid_L02",

@@ -68,7 +68,7 @@ Fz AFz Fpz CPz Cz FCz""".split()
 coords = get_elec_coords(elec_names=chans)
 
 # %%
-# Now we specifiy individual colors using the ``scatter_kwargs``` argument. We create a
+# Now we specify individual colors using the ``scatter_kwargs`` argument. We create a
 # list of 64 colors corresponding to our 64 coordinates (in the original order as
 # provided by ``chans``):
 

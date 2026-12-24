@@ -37,12 +37,17 @@ for key, val in alias_mapping.items():
     print(f"{key}: {val}")
 
 # %%
-# We see that for example `A1` is mapped to a position near the left preauricular point
-# (LPA). This position is meant to reflect that the A1 electrode is typically a clip-on
-# electrode applied to the earlobe.
+# ``A1`` is mapped to the left preauricular point (LPA) plus a small offset: it lies
+# slightly outside of LPA, at nearly the same height. ``A1`` usually denotes a clip
+# electrode on the earlobe, but the position here is not at the height of the earlobe,
+# which is lower.
 #
-# Similarly, the `M1` electrode is typically applied to the left mastoid on the head of
-# a study participant. Its position approximately coincides with the `TP9` position.
+# The ``M1`` electrode is typically applied to the left mastoid. It gets the position of
+# ``TP9``.
+#
+# ``A1`` and ``A2`` are not part of ``system="1020"``, so request them through
+# ``elec_names``. The older names ``T3``, ``T4``, ``T5``, and ``T6`` are not accepted;
+# use ``T7``, ``T8``, ``P7``, and ``P8``.
 #
 # **But now back to the topic: We want to get coordinates for a small subset of
 # electrodes!**

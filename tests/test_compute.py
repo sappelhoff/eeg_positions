@@ -2,6 +2,7 @@
 
 import itertools
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -210,6 +211,78 @@ def test_electrode_spacing(equator, contours, midline_step, landmark_elevation):
     np.testing.assert_allclose(z, np.sin(np.deg2rad(landmark_elevation)), atol=1e-4)
 
 
+@pytest.mark.parametrize(
+    "equator, landmark_elevation", [("Nz-T10-Iz-T9", 0), ("Fpz-T8-Oz-T7", -22.5)]
+)
+def test_alias_positions(equator, landmark_elevation):
+    """Test that ear and mastoid aliases are at the expected positions."""
+    elevation = np.deg2rad(landmark_elevation)
+    r, z = np.cos(elevation), np.sin(elevation)
+    # TP9 and TP10 are 12 of 20 steps from Nz to Iz, on either side of the head
+    mastoid_angle = np.deg2rad(12 / 20 * 180)
+    mastoid_x, mastoid_y = r * np.sin(mastoid_angle), r * np.cos(mastoid_angle)
+    expected = {
+        "A1": (-r - 0.1, -0.01, z - 0.01),
+        "A2": (r + 0.1, -0.01, z - 0.01),
+        "M1": (-mastoid_x, mastoid_y, z),
+        "M2": (mastoid_x, mastoid_y, z),
+    }
+    coords = get_elec_coords(elec_names=list(expected), dim="3d", equator=equator)
+    assert coords["label"].to_list() == list(expected)
+    np.testing.assert_allclose(
+        coords[["x", "y", "z"]], list(expected.values()), atol=1e-4
+    )
+
+
+def test_montage_positions():
+    """Test that montage positions are in meters on a head of 95 mm radius."""
+    expected = {
+        "Cz": (0, 0, 0.095),
+        "T8": (0.095 * np.sin(np.deg2rad(72)), 0, 0.095 * np.cos(np.deg2rad(72))),
+        "A1": (-0.1045, -0.00095, -0.00095),
+        "A2": (0.1045, -0.00095, -0.00095),
+    }
+    montage = get_elec_coords(elec_names=list(expected), as_mne_montage=True)
+    positions = montage.get_positions()
+    assert list(positions["ch_pos"]) == list(expected)
+    montage_1020 = get_elec_coords(system="1020", as_mne_montage=True)
+    assert set(montage_1020.ch_names) == set(get_available_elec_names("1020"))
+    for name, position in expected.items():
+        np.testing.assert_allclose(positions["ch_pos"][name], position, atol=1e-5)
+    np.testing.assert_allclose(positions["nasion"], (0, 0.095, 0), atol=1e-5)
+    np.testing.assert_allclose(positions["lpa"], (-0.095, 0, 0), atol=1e-5)
+    np.testing.assert_allclose(positions["rpa"], (0.095, 0, 0), atol=1e-5)
+
+
+@pytest.mark.parametrize(
+    "equator, coord_frame, landmark_z",
+    [
+        ("Nz-T10-Iz-T9", "head", 0),
+        ("Fpz-T8-Oz-T7", "unknown", -0.095 * np.sin(np.deg2rad(22.5))),
+    ],
+)
+def test_montage_is_aligned_to_head_frame(equator, coord_frame, landmark_z):
+    """Test that MNE-Python places the landmarks of a montage at z = 0."""
+    import mne
+
+    montage = get_elec_coords(
+        elec_names=["Cz", "T8"], as_mne_montage=True, equator=equator
+    )
+    positions = montage.get_positions()
+    assert positions["coord_frame"] == coord_frame
+    np.testing.assert_allclose(positions["ch_pos"]["Cz"], (0, 0, 0.095), atol=1e-5)
+
+    info = mne.create_info(montage.ch_names, sfreq=100, ch_types="eeg")
+    aligned = info.set_montage(montage).get_montage().get_positions()
+    assert aligned["coord_frame"] == "head"
+    for landmark in ("nasion", "lpa", "rpa"):
+        np.testing.assert_allclose(positions[landmark][2], landmark_z, atol=1e-5)
+        np.testing.assert_allclose(aligned[landmark][2], 0, atol=1e-5)
+    for name, position in positions["ch_pos"].items():
+        expected = position - (0, 0, landmark_z)
+        np.testing.assert_allclose(aligned["ch_pos"][name], expected, atol=1e-5)
+
+
 def test_get_elec_coords_io():
     """Test bad inputs to get_elec_coords."""
     match = "`equator` must be one of"
@@ -219,6 +292,8 @@ def test_get_elec_coords_io():
     match = "`system` must be one of"
     with pytest.raises(ValueError, match=match):
         get_elec_coords(system="1030")
+    with pytest.raises(ValueError, match=match):
+        get_elec_coords(["Cz", "Fz"])
 
     match = "`elec_names` must be a list of str or None."
     with pytest.raises(ValueError, match=match):
@@ -239,6 +314,28 @@ def test_get_elec_coords_io():
     match = "must be a boolean value, but found"
     with pytest.raises(ValueError, match=match):
         get_elec_coords(drop_landmarks="True")
+
+    for sort in ("False", None, 0):
+        with pytest.raises(ValueError, match="`sort` must be a boolean value"):
+            get_elec_coords(sort=sort)
+    coords = get_elec_coords(elec_names=["Fz", "Cz"], sort=np.True_)
+    assert coords.label.to_list() == ["Cz", "Fz"]
+
+    with pytest.raises(ValueError, match="`elec_names` must not be empty"):
+        get_elec_coords(elec_names=[])
+
+    for elec_names, repeated in [
+        (["Cz", "Fz", "Cz"], "Cz"),
+        (["A1", "A1"], "A1"),
+        (["M1", "M1"], "M1"),
+    ]:
+        match = rf"must not contain repeated names: \[.{repeated}.\]"
+        with pytest.raises(ValueError, match=match):
+            get_elec_coords(elec_names=elec_names)
+
+    # different names for the same or a nearby position are not repeated names
+    elec_names = ["A1", "LPA", "T9"]
+    assert get_elec_coords(elec_names=elec_names).label.to_list() == elec_names
 
     match = "You specified the same electrode position using two aliases"
     with pytest.raises(ValueError, match=match):
@@ -276,14 +373,75 @@ def test_get_elec_coords_io():
     del sys.modules["mne"]
 
 
+@pytest.mark.parametrize("equator", ["Nz-T10-Iz-T9", "Fpz-T8-Oz-T7"])
+def test_get_elec_coords_order_of_landmarks(equator):
+    """Test that unsorted tables end with the landmarks in a fixed order."""
+    coords = get_elec_coords(system="1020", equator=equator)
+    assert coords["label"].to_list()[-3:] == ["NAS", "RPA", "LPA"]
+
+
+def test_get_elec_coords_drop_landmarks_resets_index():
+    """Test that rows are numbered from zero without the landmarks."""
+    elec_names = ["LPA", "Cz", "NAS", "Fz"]
+    coords = get_elec_coords(elec_names=elec_names, drop_landmarks=True)
+    assert coords["label"].to_list() == ["Cz", "Fz"]
+    assert coords.index.to_list() == [0, 1]
+
+
+def test_get_elec_coords_empty_result():
+    """Test that a table without rows has the same columns and types as others."""
+    coords = get_elec_coords(elec_names=["LPA"], drop_landmarks=True)
+    assert len(coords) == 0
+    pd.testing.assert_series_equal(coords.dtypes, get_elec_coords().dtypes)
+
+
 def test_get_available_elec_names():
     """Test get_available_elec_names."""
     match = "Unknown input for `system`: bogus"
     with pytest.raises(ValueError, match=match):
         get_available_elec_names(system="bogus")
+    with pytest.raises(ValueError, match="Unknown input for `system`"):
+        get_available_elec_names(["1020"])
+
+
+@pytest.mark.parametrize(
+    "system", ["1020", "1010", "1005", "landmarks", "ceegrid", "all"]
+)
+def test_get_available_elec_names_returns_copy(system):
+    """Test that changing the returned list does not change later results."""
+    elec_names = get_available_elec_names(system)
+    expected = tuple(elec_names)
+    elec_names.reverse()
+    assert tuple(get_available_elec_names(system)) == expected
 
 
 def test_produce_files_and_do_x():
     """Test the data that we ship is as expected."""
     _produce_files_and_do_x(x="compare")
-    _produce_files_and_do_x(x="save")
+
+
+def test_produce_files_and_do_x_save(tmp_path):
+    """Test that saving reproduces the data that we ship."""
+    _produce_files_and_do_x(x="save", folder=tmp_path)
+
+    shipped = Path(__file__).parents[1] / "data"
+    fnames = {path.relative_to(tmp_path) for path in tmp_path.rglob("*.tsv")}
+    assert fnames == {path.relative_to(shipped) for path in shipped.rglob("*.tsv")}
+    for fname in fnames:
+        # the sign of a zero can depend on the platform
+        saved, expected = (
+            (folder / fname).read_bytes().replace(b"-0.0000", b"0.0000")
+            for folder in (tmp_path, shipped)
+        )
+        assert saved == expected, fname
+
+
+def test_produce_files_and_do_x_compares_labels(tmp_path):
+    """Test that a wrong electrode name in a saved file is found."""
+    _produce_files_and_do_x(x="save", folder=tmp_path)
+    fname = tmp_path / "Nz-T10-Iz-T9" / "standard_1005_3D.tsv"
+    content = fname.read_text()
+    assert content.count("PPO5h") == 1
+    fname.write_text(content.replace("PPO5h", "PPO5x"))
+    with pytest.raises(AssertionError, match="Arrays are not equal"):
+        _produce_files_and_do_x(x="compare", folder=tmp_path)
