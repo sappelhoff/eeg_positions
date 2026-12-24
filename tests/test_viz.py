@@ -1,6 +1,7 @@
 """Test the visualization functions."""
 
 import matplotlib
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -42,6 +43,17 @@ def test_plot_coords():
     fig, ax = plot_coords(coords_ceegrid_2d)
     # Check that 2D limits expand to fit sub-equatorial cEEGrid electrodes
     assert ax.get_xlim()[1] > 1.4
+
+
+def test_plot_coords_2d_positions():
+    """Test that markers and labels are drawn at the given positions."""
+    coords = pd.DataFrame({"label": ["a", "b"], "x": [0.1, -0.5], "y": [0.7, 0.2]})
+    _, ax = plot_coords(coords)
+    np.testing.assert_allclose(ax.collections[-1].get_offsets(), coords[["x", "y"]])
+    assert [(text.get_text(), *text.get_position()) for text in ax.texts] == [
+        ("a", 0.1, 0.7),
+        ("b", -0.5, 0.2),
+    ]
 
 
 @pytest.mark.parametrize("dim", ["2d", "3d"])

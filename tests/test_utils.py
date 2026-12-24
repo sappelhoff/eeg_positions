@@ -33,10 +33,10 @@ def test_get_xyz():
         _get_xyz(df, "Oz")
 
     # Test there are duplicates
-    with pytest.raises(ValueError):
-        data = {"label": ["Cz", "Cz"], "x": [1, 2], "y": [2, 3], "z": [3, 4]}
-        df = pd.DataFrame(data)
-        _get_xyz(df, "f")
+    data = {"label": ["Cz", "Cz"], "x": [1, 2], "y": [2, 3], "z": [3, 4]}
+    df = pd.DataFrame(data)
+    with pytest.raises(ValueError, match="Expected one row of data but got: 2"):
+        _get_xyz(df, "Cz")
 
 
 def test_find_point_at_fraction():

@@ -211,6 +211,47 @@ def test_electrode_spacing(equator, contours, midline_step, landmark_elevation):
     np.testing.assert_allclose(z, np.sin(np.deg2rad(landmark_elevation)), atol=1e-4)
 
 
+@pytest.mark.parametrize(
+    "equator, landmark_elevation", [("Nz-T10-Iz-T9", 0), ("Fpz-T8-Oz-T7", -22.5)]
+)
+def test_alias_positions(equator, landmark_elevation):
+    """Test that ear and mastoid aliases are at the expected positions."""
+    elevation = np.deg2rad(landmark_elevation)
+    r, z = np.cos(elevation), np.sin(elevation)
+    # TP9 and TP10 are 12 of 20 steps from Nz to Iz, on either side of the head
+    mastoid_angle = np.deg2rad(12 / 20 * 180)
+    mastoid_x, mastoid_y = r * np.sin(mastoid_angle), r * np.cos(mastoid_angle)
+    expected = {
+        "A1": (-r - 0.1, -0.01, z - 0.01),
+        "A2": (r + 0.1, -0.01, z - 0.01),
+        "M1": (-mastoid_x, mastoid_y, z),
+        "M2": (mastoid_x, mastoid_y, z),
+    }
+    coords = get_elec_coords(elec_names=list(expected), dim="3d", equator=equator)
+    assert coords["label"].to_list() == list(expected)
+    np.testing.assert_allclose(
+        coords[["x", "y", "z"]], list(expected.values()), atol=1e-4
+    )
+
+
+def test_montage_positions():
+    """Test that montage positions are in meters on a head of 95 mm radius."""
+    expected = {
+        "Cz": (0, 0, 0.095),
+        "T8": (0.095 * np.sin(np.deg2rad(72)), 0, 0.095 * np.cos(np.deg2rad(72))),
+        "A1": (-0.1045, -0.00095, -0.00095),
+        "A2": (0.1045, -0.00095, -0.00095),
+    }
+    montage = get_elec_coords(elec_names=list(expected), as_mne_montage=True)
+    positions = montage.get_positions()
+    assert list(positions["ch_pos"]) == list(expected)
+    for name, position in expected.items():
+        np.testing.assert_allclose(positions["ch_pos"][name], position, atol=1e-5)
+    np.testing.assert_allclose(positions["nasion"], (0, 0.095, 0), atol=1e-5)
+    np.testing.assert_allclose(positions["lpa"], (-0.095, 0, 0), atol=1e-5)
+    np.testing.assert_allclose(positions["rpa"], (0.095, 0, 0), atol=1e-5)
+
+
 def test_get_elec_coords_io():
     """Test bad inputs to get_elec_coords."""
     match = "`equator` must be one of"
