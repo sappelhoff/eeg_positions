@@ -46,13 +46,13 @@ def find_point_at_fraction(p1, p2, p3, frac):
     >>> p1 = (1., 0., 0.)
     >>> p2 = (0., 0., 1.)
     >>> p3 = (-1., 0., 0.)
-    >>> find_point_at_fraction(p1, p2, p3, frac=0.)
+    >>> tuple(map(float, find_point_at_fraction(p1, p2, p3, frac=0.)))
     (1.0, 0.0, 0.0)
-    >>> find_point_at_fraction(p1, p2, p3, frac=.5)
+    >>> tuple(map(float, find_point_at_fraction(p1, p2, p3, frac=.5)))
     (0.0, 0.0, 1.0)
-    >>> find_point_at_fraction(p1, p2, p3, frac=1.)
+    >>> tuple(map(float, find_point_at_fraction(p1, p2, p3, frac=1.)))
     (-1.0, 0.0, 0.0)
-    >>> find_point_at_fraction(p1, p2, p3, frac=.3)
+    >>> tuple(map(float, find_point_at_fraction(p1, p2, p3, frac=.3)))
     (0.5878, 0.0, 0.809)
 
     """
