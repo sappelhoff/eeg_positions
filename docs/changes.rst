@@ -12,6 +12,8 @@ Changelog
 - document MNE-Python integration of spherical montages and update montage compatibility for upcoming MNE releases, by `Stefan Appelhoff`_ (:github:`#50`)
 - fix the surface plotting example to show the 3-axis scaled ``fsaverage`` head that the coregistration was fitted to, by `Stefan Appelhoff`_ (:github:`#53`)
 - fix the spacing of electrodes below the equator for ``equator="Fpz-T8-Oz-T7"``: Nz, Iz, T9, T10, and the electrodes on the contour through them were placed 21.2° instead of 22.5° below the equator, and those on the contour halfway down (through NFpz, T10h, OIz, and T9h) 10.6° instead of 11.25°; this also shifted electrodes on the coronal midline (e.g., C3 and C4 by 0.5°), by `Stefan Appelhoff`_ (:github:`#55`)
+- fix :func:`eeg_positions.get_elec_coords` placing the offset aliases ``A1`` and ``A2`` at the end instead of in the order requested via ``elec_names`` when ``sort=False``, by `Chen-Yang Su`_ (:github:`#54`)
+- ``sort=True`` in :func:`eeg_positions.get_elec_coords` now also sorts the channels of the returned ``mne.channels.DigMontage``, by `Chen-Yang Su`_ (:github:`#54`)
 
 2.1.2 (2024-12-11)
 ------------------
