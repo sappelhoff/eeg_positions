@@ -2,6 +2,7 @@
 
 import itertools
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -210,6 +211,47 @@ def test_electrode_spacing(equator, contours, midline_step, landmark_elevation):
     np.testing.assert_allclose(z, np.sin(np.deg2rad(landmark_elevation)), atol=1e-4)
 
 
+@pytest.mark.parametrize(
+    "equator, landmark_elevation", [("Nz-T10-Iz-T9", 0), ("Fpz-T8-Oz-T7", -22.5)]
+)
+def test_alias_positions(equator, landmark_elevation):
+    """Test that ear and mastoid aliases are at the expected positions."""
+    elevation = np.deg2rad(landmark_elevation)
+    r, z = np.cos(elevation), np.sin(elevation)
+    # TP9 and TP10 are 12 of 20 steps from Nz to Iz, on either side of the head
+    mastoid_angle = np.deg2rad(12 / 20 * 180)
+    mastoid_x, mastoid_y = r * np.sin(mastoid_angle), r * np.cos(mastoid_angle)
+    expected = {
+        "A1": (-r - 0.1, -0.01, z - 0.01),
+        "A2": (r + 0.1, -0.01, z - 0.01),
+        "M1": (-mastoid_x, mastoid_y, z),
+        "M2": (mastoid_x, mastoid_y, z),
+    }
+    coords = get_elec_coords(elec_names=list(expected), dim="3d", equator=equator)
+    assert coords["label"].to_list() == list(expected)
+    np.testing.assert_allclose(
+        coords[["x", "y", "z"]], list(expected.values()), atol=1e-4
+    )
+
+
+def test_montage_positions():
+    """Test that montage positions are in meters on a head of 95 mm radius."""
+    expected = {
+        "Cz": (0, 0, 0.095),
+        "T8": (0.095 * np.sin(np.deg2rad(72)), 0, 0.095 * np.cos(np.deg2rad(72))),
+        "A1": (-0.1045, -0.00095, -0.00095),
+        "A2": (0.1045, -0.00095, -0.00095),
+    }
+    montage = get_elec_coords(elec_names=list(expected), as_mne_montage=True)
+    positions = montage.get_positions()
+    assert list(positions["ch_pos"]) == list(expected)
+    for name, position in expected.items():
+        np.testing.assert_allclose(positions["ch_pos"][name], position, atol=1e-5)
+    np.testing.assert_allclose(positions["nasion"], (0, 0.095, 0), atol=1e-5)
+    np.testing.assert_allclose(positions["lpa"], (-0.095, 0, 0), atol=1e-5)
+    np.testing.assert_allclose(positions["rpa"], (0.095, 0, 0), atol=1e-5)
+
+
 def test_get_elec_coords_io():
     """Test bad inputs to get_elec_coords."""
     match = "`equator` must be one of"
@@ -219,6 +261,8 @@ def test_get_elec_coords_io():
     match = "`system` must be one of"
     with pytest.raises(ValueError, match=match):
         get_elec_coords(system="1030")
+    with pytest.raises(ValueError, match=match):
+        get_elec_coords(["Cz", "Fz"])
 
     match = "`elec_names` must be a list of str or None."
     with pytest.raises(ValueError, match=match):
@@ -281,9 +325,48 @@ def test_get_available_elec_names():
     match = "Unknown input for `system`: bogus"
     with pytest.raises(ValueError, match=match):
         get_available_elec_names(system="bogus")
+    with pytest.raises(ValueError, match="Unknown input for `system`"):
+        get_available_elec_names(["1020"])
+
+
+@pytest.mark.parametrize(
+    "system", ["1020", "1010", "1005", "landmarks", "ceegrid", "all"]
+)
+def test_get_available_elec_names_returns_copy(system):
+    """Test that changing the returned list does not change later results."""
+    elec_names = get_available_elec_names(system)
+    expected = tuple(elec_names)
+    elec_names.reverse()
+    assert tuple(get_available_elec_names(system)) == expected
 
 
 def test_produce_files_and_do_x():
     """Test the data that we ship is as expected."""
     _produce_files_and_do_x(x="compare")
-    _produce_files_and_do_x(x="save")
+
+
+def test_produce_files_and_do_x_save(tmp_path):
+    """Test that saving reproduces the data that we ship."""
+    _produce_files_and_do_x(x="save", folder=tmp_path)
+
+    shipped = Path(__file__).parents[1] / "data"
+    fnames = {path.relative_to(tmp_path) for path in tmp_path.rglob("*.tsv")}
+    assert fnames == {path.relative_to(shipped) for path in shipped.rglob("*.tsv")}
+    for fname in fnames:
+        # the sign of a zero can depend on the platform
+        saved, expected = (
+            (folder / fname).read_bytes().replace(b"-0.0000", b"0.0000")
+            for folder in (tmp_path, shipped)
+        )
+        assert saved == expected, fname
+
+
+def test_produce_files_and_do_x_compares_labels(tmp_path):
+    """Test that a wrong electrode name in a saved file is found."""
+    _produce_files_and_do_x(x="save", folder=tmp_path)
+    fname = tmp_path / "Nz-T10-Iz-T9" / "standard_1005_3D.tsv"
+    content = fname.read_text()
+    assert content.count("PPO5h") == 1
+    fname.write_text(content.replace("PPO5h", "PPO5x"))
+    with pytest.raises(AssertionError, match="Arrays are not equal"):
+        _produce_files_and_do_x(x="compare", folder=tmp_path)

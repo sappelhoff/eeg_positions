@@ -37,10 +37,11 @@ def get_alias_mapping():
     Returns
     -------
     alias_mapping : dict
-        A dictionary mapping electrode names to a list of alias
-        names. The keys are electrode names that are *not* in the
-        10-05 namespace, but they map to values that *are* in that
-        namespace. However, see also "Notes" below.
+        A dictionary mapping each electrode name to its alias, a str.
+        The keys are electrode names that are *not* in the 10-05
+        namespace. The values are names in the 10-05 namespace, or
+        canonical cEEGrid names like ``"ceegrid_L01"``.
+        However, see also "Notes" below.
 
     Notes
     -----
@@ -49,6 +50,8 @@ def get_alias_mapping():
     "LPA" position with some (x, y, z) offset in the coordinate
     system. These positions are returned with a mapping like:
     ``{"name": "alias+(x, y, z)"}``.
+    "A1" and "A2" lie slightly outside the ear points (LPA and RPA).
+    They are not at the height of the earlobe, which is lower.
 
     Examples
     --------
@@ -202,11 +205,10 @@ def get_available_elec_names(system="all"):
             SYSTEM1005 + LANDMARKS + SYSTEM_CEEGRID + list(get_alias_mapping().keys())
         ),
     }
-    system_key = system.lower() if isinstance(system, str) else system
-    elec_names = elec_names.get(system_key, None)
+    elec_names = elec_names.get(system.lower()) if isinstance(system, str) else None
     if elec_names is None:
         raise ValueError(f"Unknown input for `system`: {system}")
-    return elec_names
+    return list(elec_names)
 
 
 def get_elec_coords(
@@ -248,7 +250,7 @@ def get_elec_coords(
         from the coordinate data before returning `coords`. Dropping can be helpful,
         because in our model NAS, LPA, and RPA coincide with Nz, T9, and T10
         respectively.
-        Defaults to ``True``.
+        Defaults to ``False``.
     dim : "2d" | "3d"
         Return `coords` either in 2D (x, y) or 3D (x, y, z). If ``"2d"`` is
         selected, the coordinates are first computed as 3D, and then projected
@@ -262,7 +264,7 @@ def get_elec_coords(
         coordinates to the mne system, and because ``mne.channels.DigMontage``objects
         always contain 3D values. If ``True``, a recent version of ``mne`` is required.
         Defaults to ``False``, returning `coords` as a ``pandas.DataFrame`` object.
-    equator_contour : "Nz-T10-Iz-T9" | "Fpz-T8-Oz-T7"
+    equator : "Nz-T10-Iz-T9" | "Fpz-T8-Oz-T7"
         Control which contour line of electrodes should be at the equator of
         the sphere. Both permissible options (``"Nz-T10-Iz-T9"`` or ``"Fpz-T8-Oz-T7"``)
         are reasonable assumptions.
@@ -270,8 +272,10 @@ def get_elec_coords(
         and T10 correspond to the anatomical landmarks NAS, LPA, and RPA in
         our spherical head model (see Notes section).
         Thus, the anatomical landmarks lie on the equator,
-        and all electrodes are drawn inside a circule head shape
-        when projecting to 2D.
+        and all electrodes of the ``"1005"`` system are drawn inside or on
+        a circular head shape when projecting to 2D. This does not hold for
+        "A1", "A2", and the 10 of 20 cEEGrid electrodes below the equator,
+        which are drawn outside.
         The option to select ``"Fpz-T8-Oz-T7"`` is provided (but not recommended),
         because this contour line corresponds to where the head circumference
         would be measured for real humans. However, when selecting ``"Fpz-T8-Oz-T7"``
@@ -359,8 +363,7 @@ def get_elec_coords(
         "1005": SYSTEM1005,
         "ceegrid": SYSTEM_CEEGRID,
     }
-    system_key = system.lower() if isinstance(system, str) else system
-    system = systems.get(system_key, None)
+    system = systems.get(system.lower()) if isinstance(system, str) else None
     if system is None:
         raise ValueError(f"`system` must be one of {list(systems.keys())}.")
 
@@ -473,7 +476,7 @@ def get_elec_coords(
             [(front, top, back)] * 2
             + [(back, top, front)] * 2
             + [(left, top, right)] * 2
-            + [(right, top, left)][::-1] * 2
+            + [(right, top, left)] * 2
         )
 
         for label, frac, arc in zip(p_to_find, p_fracs, p_arc):
@@ -608,7 +611,7 @@ def get_elec_coords(
     return coords
 
 
-def _produce_files_and_do_x(x="save"):
+def _produce_files_and_do_x(x="save", folder=None):
     """Produce electrode positions and save them.
 
     Parameters
@@ -616,6 +619,9 @@ def _produce_files_and_do_x(x="save"):
     x : str
         What to do after producing each file. Can be "save", or "compare" to
         compare the produced file to a previously saved file.
+    folder : str | pathlib.Path | None
+        Where to save the files, or where to find the previously saved files.
+        Defaults to ``None``, using the ``data`` folder of the repository.
 
     Notes
     -----
@@ -628,7 +634,8 @@ def _produce_files_and_do_x(x="save"):
     # which decimal precision to use for saving the data
     precision = 4
 
-    fpath = Path(__file__).resolve().parent / ".." / "data"
+    if folder is None:
+        folder = Path(__file__).resolve().parent / ".." / "data"
     # For each equator for each system for both 2D and 3D
     for equator in ACCEPTED_EQUATORS:
         for system in ["1020", "1010", "1005", "ceegrid"]:
@@ -643,7 +650,7 @@ def _produce_files_and_do_x(x="save"):
                     sort=True,
                 )
 
-                fname = fpath / f"{equator}" / f"standard_{system}_{dim}.tsv"
+                fname = Path(folder) / f"{equator}" / f"standard_{system}_{dim}.tsv"
 
                 if x == "save":
                     Path(fname).parent.mkdir(parents=True, exist_ok=True)
@@ -662,4 +669,5 @@ def _produce_files_and_do_x(x="save"):
                     data_read = coords_read[cols]
                     data_produced = coords[cols].round(precision)
 
+                    np.testing.assert_array_equal(coords_read["label"], coords["label"])
                     np.testing.assert_allclose(data_read, data_produced)

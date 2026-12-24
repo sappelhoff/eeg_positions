@@ -49,8 +49,8 @@ fig
 #
 # Note that stereographic projection from 3D to 2D inevitably brings geometric
 # distortion. Because the cEEGrid curves around the ear and its inferior electrodes
-# (L06–L08, R06–R08) sit below the equator, they flare outward beyond the head
-# shape in 2D. This is normal and expected for sub-equatorial positions.
+# (L04b, L05–L08, R04b, R05–R08) sit below the equator, they flare outward beyond
+# the head shape in 2D. This is normal and expected for sub-equatorial positions.
 # For source modeling or anatomical analysis, the 3D coordinates should be used.
 
 coords_2d = get_elec_coords(elec_names=ch_names, dim="2d")

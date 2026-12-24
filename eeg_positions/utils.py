@@ -12,7 +12,8 @@ def find_point_at_fraction(p1, p2, p3, frac):
     distance on an arc spanning from `p1` over `p2` to `p3`. Given this
     assumption, for fractions of zero, `point` will equal `p1`; for fractions
     of one, `point` will equal `p3`; and for fractions of one half, `point`
-    will equal `p2` [1]_.
+    will be the middle of the arc, which equals `p2` only if `p2` is halfway
+    between `p1` and `p3` [1]_.
 
     Parameters
     ----------
@@ -25,7 +26,8 @@ def find_point_at_fraction(p1, p2, p3, frac):
     Returns
     -------
     point : tuple
-        The x, y, z cartesian coordinates of the point at fraction.
+        The x, y, z cartesian coordinates of the point at fraction,
+        rounded to 4 decimals.
 
     Notes
     -----
@@ -93,7 +95,7 @@ def find_point_at_fraction(p1, p2, p3, frac):
     zc = d * zn
 
     # Construct a 2D coordinate system with the unit circle corresponding
-    # to the above circle with first axis towards p1 and second towards p2:
+    # to the above circle with first axis towards p1:
     # 2D U axis unit vector
     xu = x1 - xc
     yu = y1 - yc
@@ -103,13 +105,6 @@ def find_point_at_fraction(p1, p2, p3, frac):
     xv = yn * zu - zn * yu
     yv = zn * xu - xn * zu
     zv = xn * yu - yn * xu
-
-    # Choose V axis towards (x2, y2, z2)
-    v2 = (x2 - xc) * xv + (y2 - yc) * yv + (z2 - zc) * zv
-    if v2 < 0.0:
-        xv = -xv
-        yv = -yv
-        zv = -zv
 
     # Find theta, the positive plane angle towards p3 (x3, y3, z3).
     xt = x3 - xc
@@ -123,6 +118,19 @@ def find_point_at_fraction(p1, p2, p3, frac):
     if theta < 0.0:
         # Add 360 degrees, or 2*Pi in radians, to make it positive
         theta = theta + 2 * np.pi
+
+    # The normal vector is built from p1, p2, p3 in this order, so positive angles
+    # go from p1 over p2 to p3. The rounding of nearly collinear points can reverse
+    # the normal vector. Then p2 comes after p3, and the arc runs the other way.
+    # Below 180 degrees, p2 after p3 only means that rounding swapped the two.
+    x2c = x2 - xc
+    y2c = y2 - yc
+    z2c = z2 - zc
+    theta2 = np.arctan2(
+        x2c * xv + y2c * yv + z2c * zv, x2c * xu + y2c * yu + z2c * zu
+    ) % (2 * np.pi)
+    if theta2 > max(theta, np.pi):
+        theta = theta - 2 * np.pi
 
     # Now calculate coordinates at fraction
     x = xc + xu * np.cos(frac * theta) + xv * np.sin(frac * theta)
@@ -289,12 +297,12 @@ def _stereographic_projection(x, y, z, scale=1.0):
     """Calculate the stereographic projection.
 
     Given a unit sphere with radius ``r = 1`` and center at
-    The origin. Project the point ``p = (x, y, z)`` from the
-    sphere's South pole ``(0, 0, -1)`` onto a tangent plane
-    on the sphere's North pole ``(0, 0, 1)``. The resulting
-    point is ``p' = (x', y')``.
+    the origin. Project the point ``p = (x, y, z)`` from the
+    sphere's South pole ``(0, 0, -1)`` onto the plane through
+    the sphere's equator (``z = 0``). The resulting point is
+    ``p' = (x', y')``.
 
-    ``x', y' = (1 / (x + z)), (1 / (y + z))``
+    ``x', y' = x / (1 + z), y / (1 + z)``
 
     Parameters
     ----------
