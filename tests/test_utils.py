@@ -6,37 +6,9 @@ import pytest
 
 from eeg_positions.utils import (
     _add_points_along_contour,
-    _get_xyz,
     _stereographic_projection,
     find_point_at_fraction,
 )
-
-
-def test_get_xyz():
-    """Check whether we can get xyz coordinates."""
-    # Test the expected case
-    data = {"label": ["Cz", "Pz"], "x": [1, 2], "y": [2, 3], "z": [3, 4]}
-    df = pd.DataFrame(data)
-    x, y, z = _get_xyz(df, "Cz")
-    assert x == 1 and y == 2 and z == 3
-    x, y, z = _get_xyz(df, "Pz")
-    assert x == 2 and y == 3 and z == 4
-
-    # Test that a non-present label is inquired
-    with pytest.raises(ValueError):
-        _get_xyz(df, "f")
-
-    # Test data frame has insufficient columns
-    with pytest.raises(ValueError):
-        data = {"elec": "[Oz]", "az": [2], "po": [1]}
-        df = pd.DataFrame(data)
-        _get_xyz(df, "Oz")
-
-    # Test there are duplicates
-    data = {"label": ["Cz", "Cz"], "x": [1, 2], "y": [2, 3], "z": [3, 4]}
-    df = pd.DataFrame(data)
-    with pytest.raises(ValueError, match="Expected one row of data but got: 2"):
-        _get_xyz(df, "Cz")
 
 
 def test_find_point_at_fraction():
@@ -135,7 +107,18 @@ def test_add_points_along_contour():
     fake_contour = list(range(40))
     match = "contour must be of len 17 or 21 but is 40"
     with pytest.raises(ValueError, match=match):
-        _add_points_along_contour("fake_df", fake_contour)
+        _add_points_along_contour({}, fake_contour)
+
+    # known points are kept, also if they are not where the contour would place them
+    contour = list(range(21))
+    known = {0: (1.0, 0.0, 0.0), 10: (0.0, 0.0, 1.0), 20: (-1.0, 0.0, 0.0), 3: "known"}
+    positions = dict(known)
+    _add_points_along_contour(positions, contour)
+    assert set(positions) == set(contour)
+    assert {label: positions[label] for label in known} == known
+    angle = np.deg2rad(5 / 20 * 180)
+    expected = (np.cos(angle), 0, np.sin(angle))
+    np.testing.assert_allclose(positions[5], expected, atol=1e-4)
 
 
 def test_stereographic_projection():

@@ -19,7 +19,6 @@ from eeg_positions.config import (
 )
 from eeg_positions.utils import (
     _add_points_along_contour,
-    _append_ps_to_df,
     _stereographic_projection,
     find_point_at_fraction,
 )
@@ -147,7 +146,7 @@ def _compute_ceegrid_coords(equator):
 
     """
     shift = 22.0 if equator == "Nz-T10-Iz-T9" else 0.0
-    records = []
+    positions = {}
     for label, (phi_b, theta_b) in CEEGRID_SPHERICAL.items():
         if shift != 0.0:
             phi = phi_b + shift if phi_b < 0 else phi_b - shift
@@ -158,8 +157,8 @@ def _compute_ceegrid_coords(equator):
         z = np.cos(phi_rad)
         x = np.sin(phi_rad) * np.cos(theta_rad)
         y = np.sin(phi_rad) * np.sin(theta_rad)
-        records.append({"label": label, "x": x, "y": y, "z": z})
-    return pd.DataFrame(records)
+        positions[label] = (x, y, z)
+    return positions
 
 
 def get_available_elec_names(system="all"):
@@ -389,9 +388,6 @@ def get_elec_coords(
             "`elec_names` must not be empty. Use None to get all electrodes "
             "of `system`."
         )
-    else:
-        elec_names = list(elec_names)
-    orig_elec_names = list(elec_names)
 
     available_elec_names = get_available_elec_names()
     bad_elec_names = set(elec_names) - set(available_elec_names)
@@ -418,45 +414,18 @@ def get_elec_coords(
         if not isinstance(val, (bool, np.bool_)):
             raise ValueError(f"`{name}` must be a boolean value, but found: {val}")
 
-    # handle aliases
-    # --------------
-    # get dict of aliases
+    # check that one position is not specified twice
     alias_mapping = get_alias_mapping()
-
-    # aliases that are in "alias+(x, y, z)" syntax are handled last (special treatment)
-    elec_names_special = []
-
-    # for position computation we rename all electrodes to the 10-05 namespace,
-    # then before returning, we use the `elec_names_replaced` dict to map the
-    # names back to what the users wants
-    elec_names_replaced = {}
-    elec_names_replaced_special = {}
+    used_aliases = []
     for name in elec_names:
-        # skip all elec_names that are not aliases: These are fine as they are
-        if name not in alias_mapping:
-            continue
-
-        # check that one position is not specified twice
-        alias = alias_mapping[name]
-        if alias in elec_names:
-            msg = (
-                f"You specified the same electrode position using two aliases: "
-                f"{name}, {alias}. Remove one of them from `elec_names`."
-            )
-            raise ValueError(msg)
-
-        # replace the elec_name with its alias
-        if "+(" not in alias:
-            # for simple cases we know that an alias is in the 10-05 namespace
-            elec_names[elec_names.index(name)] = alias
-            elec_names_replaced[alias] = name
-        else:
-            # however, some cases are specified using an "alias+(x, y, z)" format
-            # we compute these electrodes as the last positions (special treatment)
-            assert "+(" in alias
-            elec_names_special.append(alias)
-            alias_name, _ = alias.split("+")
-            elec_names_replaced_special[alias_name] = name
+        if name in alias_mapping:
+            alias = alias_mapping[name]
+            if alias in elec_names or alias in used_aliases:
+                raise ValueError(
+                    f"You specified the same electrode position using two aliases: "
+                    f"{name}, {alias}. Remove one of them from `elec_names`."
+                )
+            used_aliases.append(alias)
 
     # calculate positions
     # -------------------
@@ -467,114 +436,62 @@ def get_elec_coords(
     left = (-1.0, 0.0, 0.0)
     top = (0.0, 0.0, 1.0)
 
-    d = {
-        "label": equator.split("-") + ["Cz"],
-        "x": [front[0], right[0], back[0], left[0], top[0]],
-        "y": [front[1], right[1], back[1], left[1], top[1]],
-        "z": [front[2], right[2], back[2], left[2], top[2]],
-    }
+    # the order in which names are added to `positions` is the order of rows in the
+    # returned table, if neither `elec_names` nor `sort` are used
+    positions = dict(zip(equator.split("-") + ["Cz"], (front, right, back, left, top)))
 
-    df = pd.DataFrame.from_dict(d)
-
-    # check the order of contours to draw based on known locations
+    # the first, middle, and last point of each contour must be known already, either
+    # from the known locations or from the contours before it
     if equator == "Nz-T10-Iz-T9":
-        contour_order = CONTOUR_ORDER_Nz_EQUATOR
+        for contour in CONTOUR_ORDER_Nz_EQUATOR:
+            _add_points_along_contour(positions, contour)
     else:
         assert equator == "Fpz-T8-Oz-T7"
-        contour_order = CONTOUR_ORDER_Fpz_EQUATOR[:-5]
-        contour_order_late = CONTOUR_ORDER_Fpz_EQUATOR[-5:]
+        # the last five contours need points below the equator, which are added first
+        for contour in CONTOUR_ORDER_Fpz_EQUATOR[:-5]:
+            _add_points_along_contour(positions, contour)
 
-    # draw everything that we can draw
-    for contour in contour_order:
-        df = _add_points_along_contour(df, contour)
+        # extend the midlines below the equator, in steps of the same size as above
+        step = 1 / (len(CONTOUR_ORDER_Fpz_EQUATOR[0]) - 1)
+        for arc, labels in [
+            ((front, top, back), ("OIz", "Iz")),
+            ((back, top, front), ("NFpz", "Nz")),
+            ((left, top, right), ("T10h", "T10")),
+            ((right, top, left), ("T9h", "T9")),
+        ]:
+            for i, label in enumerate(labels, start=1):
+                positions[label] = find_point_at_fraction(*arc, frac=1 + i * step)
 
-    # for the Fpz equator, we need to compute some points "manually"
-    # before drawing final contours
-    if equator == "Fpz-T8-Oz-T7":
-        frac_modifier = 1 / (len(CONTOUR_ORDER_Fpz_EQUATOR[0]) - 1)
-        other_ps = {}
-        p_to_find = ["OIz", "Iz", "NFpz", "Nz", "T10h", "T10", "T9h", "T9"]
-        p_fracs = [1, 2, 1, 2, 1, 2, 1, 2]
-        p_arc = (
-            [(front, top, back)] * 2
-            + [(back, top, front)] * 2
-            + [(left, top, right)] * 2
-            + [(right, top, left)] * 2
-        )
+        for contour in CONTOUR_ORDER_Fpz_EQUATOR[-5:]:
+            _add_points_along_contour(positions, contour)
 
-        for label, frac, arc in zip(p_to_find, p_fracs, p_arc):
-            other_ps[label] = find_point_at_fraction(
-                *arc, frac=1 + (frac * frac_modifier)
-            )
+    # based on our assumptions: Nz=NAS, T9=LPA, T10=RPA (their order sets the row order)
+    for landmark, label in [("NAS", "Nz"), ("RPA", "T10"), ("LPA", "T9")]:
+        positions[landmark] = positions[label]
 
-        # append to data frame
-        df = _append_ps_to_df(df, other_ps)
+    positions |= _compute_ceegrid_coords(equator)
 
-        # draw final contours for Fpz equator
-        for contour in contour_order_late:
-            df = _add_points_along_contour(df, contour)
+    for name in elec_names:
+        if name in alias_mapping:
+            # an alias can have an offset: "alias+(x, y, z)"
+            alias, _, offset = alias_mapping[name].partition("+")
+            positions[name] = positions[alias]
+            if offset:
+                positions[name] = np.add(positions[alias], ast.literal_eval(offset))
 
-    # get landmark coordinates
-    # ------------------------
-    # based on our assumptions: Nz=NAS, T9=LPA, T10=RPA
-    tmp = df.loc[df["label"].isin(["Nz", "T9", "T10"]), :].copy()
-    tmp.loc[:, "label"] = tmp["label"].replace(
-        to_replace=dict(Nz="NAS", T9="LPA", T10="RPA")
-    )
-    df = pd.concat([df, tmp], ignore_index=True)
-
-    # add ceegrid coordinates
-    ceegrid_df = _compute_ceegrid_coords(equator)
-    df = pd.concat([df, ceegrid_df], ignore_index=True)
-
-    # if we need to return an mne montage, we need the actual coordinates
-    # as ndarrays
-    if as_mne_montage:
-        # based on our assumptions: Nz=NAS, T9=LPA, T10=RPA
-        landmark_pos = df.set_index("label").to_dict("index")
-        for label in ["NAS", "LPA", "RPA"]:
-            landmark_pos[label] = np.asarray(list(landmark_pos[label].values()))
-
-    # subselect electrodes
-    # --------------------
+    # select and order electrodes
+    # ---------------------------
     if len(elec_names) > 0:
-        selection = df.label.isin(elec_names)
-        df_selection = df.loc[selection, :].copy()
+        names = elec_names
     else:
-        selection = df.label.isin(system + LANDMARKS)
-        df_selection = df.loc[selection, :].copy()
-
-    # add special elec positions
-    pos_to_add = {}
-    for elec in elec_names_special:
-        name, modifier_str = elec.split("+")
-        modifier = np.array(ast.literal_eval(modifier_str))
-        original = df.loc[df["label"] == name, ["x", "y", "z"]].to_numpy()
-        x, y, z = np.squeeze(original + modifier)
-
-        for col, val in zip(["label", "x", "y", "z"], [name, x, y, z]):
-            pos_to_add[col] = pos_to_add.get(col, []) + [val]
-
-    # re-name aliases of special elec positions, then add
-    pos_to_add_df = pd.DataFrame.from_dict(pos_to_add)
-    if len(pos_to_add_df) > 0:
-        pos_to_add_df.loc[:, "label"] = pos_to_add_df["label"].replace(
-            to_replace=elec_names_replaced_special
-        )
-        df_selection = pd.concat([df_selection, pos_to_add_df], ignore_index=True)
-
-    # re-rename remaining aliases
-    df_selection.loc[:, "label"] = df_selection["label"].replace(
-        to_replace=elec_names_replaced
-    )
-
-    df_selection = df_selection.drop_duplicates(subset=["label"], keep="last")
+        selection = set(system + LANDMARKS)
+        names = [name for name in positions if name in selection]
     if sort:
-        df_selection = df_selection.sort_values(by="label")
-    elif len(orig_elec_names) > 0:
-        df_selection = (
-            df_selection.set_index("label").reindex(orig_elec_names).reset_index()
-        )
+        names = sorted(names)
+
+    xyz = np.array([positions[name] for name in names])
+    x, y, z = xyz.T
+    coords = pd.DataFrame({"label": names, "x": x, "y": y, "z": z})
 
     # return as mne DigMontage object (or not)
     # ----------------------------------------
@@ -587,51 +504,35 @@ def get_elec_coords(
                 "if `as_mne_montage` is True, you must have mne installed."
             )
 
-        # now convert to DigMontage
-        # NOTE: set to MNE default head size radius (in meters)
-        ch_pos_from_df = df_selection.set_index("label").to_dict("index")
-        ch_pos = {}
-        for key, val in ch_pos_from_df.items():
-            if key in ["NAS", "LPA", "RPA"]:
-                # landmarks are not electrode positions
-                continue
-
-            ch_pos[key] = (
-                np.asarray(list(val.values())) * mne.defaults.HEAD_SIZE_DEFAULT
-            )
-
-        NAS = landmark_pos["NAS"] * mne.defaults.HEAD_SIZE_DEFAULT
-        LPA = landmark_pos["LPA"] * mne.defaults.HEAD_SIZE_DEFAULT
-        RPA = landmark_pos["RPA"] * mne.defaults.HEAD_SIZE_DEFAULT
+        # scale to the MNE default head size radius (in meters)
+        radius = mne.defaults.HEAD_SIZE_DEFAULT
+        ch_pos = {
+            name: position * radius
+            for name, position in zip(names, xyz)
+            if name not in LANDMARKS
+        }
+        nasion, lpa, rpa = (
+            np.array(positions[landmark]) * radius for landmark in ("NAS", "LPA", "RPA")
+        )
 
         # the landmarks are at z = 0, as the "head" frame requires, only if they
         # are on the equator; mne aligns montages in the "unknown" frame
         coord_frame = "head" if equator == "Nz-T10-Iz-T9" else "unknown"
-        coords = mne.channels.make_dig_montage(
-            ch_pos=ch_pos, nasion=NAS, lpa=LPA, rpa=RPA, coord_frame=coord_frame
+        return mne.channels.make_dig_montage(
+            ch_pos=ch_pos, nasion=nasion, lpa=lpa, rpa=rpa, coord_frame=coord_frame
         )
-
-        # return early
-        return coords
-
-    # drop landmarks (or not)
-    # -----------------------
-    if drop_landmarks:
-        df_selection = df_selection[~df_selection["label"].isin(["NAS", "LPA", "RPA"])]
 
     # project to 2d (or not)
     # ----------------------
     if dim == "2d":
-        xs, ys = _stereographic_projection(
-            df_selection["x"].to_numpy(),
-            df_selection["y"].to_numpy(),
-            df_selection["z"].to_numpy(),
-        )
-        df_selection = df_selection.loc[:, ["label", "x", "y"]]
-        df_selection.loc[:, "x"] = xs
-        df_selection.loc[:, "y"] = ys
+        coords["x"], coords["y"] = _stereographic_projection(x, y, z)
+        coords = coords.drop(columns="z")
 
-    coords = df_selection.reset_index(drop=True)
+    # drop landmarks (or not)
+    # -----------------------
+    if drop_landmarks:
+        coords = coords[~coords["label"].isin(LANDMARKS)].reset_index(drop=True)
+
     return coords
 
 

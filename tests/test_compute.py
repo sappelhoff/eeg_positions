@@ -245,6 +245,8 @@ def test_montage_positions():
     montage = get_elec_coords(elec_names=list(expected), as_mne_montage=True)
     positions = montage.get_positions()
     assert list(positions["ch_pos"]) == list(expected)
+    montage_1020 = get_elec_coords(system="1020", as_mne_montage=True)
+    assert set(montage_1020.ch_names) == set(get_available_elec_names("1020"))
     for name, position in expected.items():
         np.testing.assert_allclose(positions["ch_pos"][name], position, atol=1e-5)
     np.testing.assert_allclose(positions["nasion"], (0, 0.095, 0), atol=1e-5)
@@ -369,6 +371,28 @@ def test_get_elec_coords_io():
     with pytest.raises(ImportError, match=match):
         get_elec_coords(as_mne_montage=True)
     del sys.modules["mne"]
+
+
+@pytest.mark.parametrize("equator", ["Nz-T10-Iz-T9", "Fpz-T8-Oz-T7"])
+def test_get_elec_coords_order_of_landmarks(equator):
+    """Test that unsorted tables end with the landmarks in a fixed order."""
+    coords = get_elec_coords(system="1020", equator=equator)
+    assert coords["label"].to_list()[-3:] == ["NAS", "RPA", "LPA"]
+
+
+def test_get_elec_coords_drop_landmarks_resets_index():
+    """Test that rows are numbered from zero without the landmarks."""
+    elec_names = ["LPA", "Cz", "NAS", "Fz"]
+    coords = get_elec_coords(elec_names=elec_names, drop_landmarks=True)
+    assert coords["label"].to_list() == ["Cz", "Fz"]
+    assert coords.index.to_list() == [0, 1]
+
+
+def test_get_elec_coords_empty_result():
+    """Test that a table without rows has the same columns and types as others."""
+    coords = get_elec_coords(elec_names=["LPA"], drop_landmarks=True)
+    assert len(coords) == 0
+    pd.testing.assert_series_equal(coords.dtypes, get_elec_coords().dtypes)
 
 
 def test_get_available_elec_names():
