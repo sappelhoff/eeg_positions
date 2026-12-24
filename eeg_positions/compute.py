@@ -234,7 +234,9 @@ def get_elec_coords(
         Specify the electrodes for which to return coordinates.
         ``"1020"`` returns all electrodes of the 10-20 system, and so on. "A1" and
         "A2" are not among them; request them through `elec_names`.
-        For an overview of the systems, see [1]_.
+        For an overview of the systems, see [1]_. ``"1010"`` has the 85 electrodes of
+        its Fig. 1. Eight of them (AF1, AF2, AF5, AF6, PO1, PO2, PO5, and PO6) are
+        only implicit in the original 10-10 system.
         Defaults to ``"1005"``.
         A more specific selection of electrodes to return can be done with
         the `elec_names` parameter, including some electrodes that are not

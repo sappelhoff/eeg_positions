@@ -44,7 +44,8 @@ To use them in `MNE-Python <https://mne.tools>`_, ask for a montage:
 
 MNE-Python also ships these montages as ``"spherical_1005"``, ``"spherical_1010"``
 (both without ``Nz``), and ``"spherical_1020"`` (MNE-Python 1.13 or newer), see
-:func:`mne.channels.make_standard_montage`.
+:func:`mne.channels.make_standard_montage`. Its 10–10 montage has 70 electrodes, because
+this package only had 71 of the 85 before version 2.2.0.
 
 See the :ref:`examples <docs-examples>` and the :ref:`API documentation <docs-api>` for
 more. You can also download the positions as files from the
