@@ -120,7 +120,7 @@ source = "vcs"
 raw-options = { version_scheme = "release-branch-semver" }
 
 [tool.pytest.ini_options]
-addopts = """. --cov=eeg_positions/ --cov-report=xml --cov-config=pyproject.toml --verbose -s"""
+addopts = """--cov=eeg_positions/ --cov-report=xml --cov-config=pyproject.toml --verbose -s"""
 filterwarnings = [
 ]
 

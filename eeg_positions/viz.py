@@ -4,7 +4,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from eeg_positions.config import RADIUS_INNER_CONTOUR
+from eeg_positions.config import (
+    LANDMARKS,
+    RADIUS_INNER_CONTOUR,
+    horizontal_Fpz_T7_Oz,
+    horizontal_Fpz_T8_Oz,
+    horizontal_Nz_T9_Iz,
+    horizontal_Nz_T10_Iz,
+)
 from eeg_positions.utils import _get_coords_on_circle
 
 
@@ -73,7 +80,7 @@ def _plot_2d_head(radius_inner_contour=None, show_axis=False):
         If int or float, draw a circle with that radius to visualize an inner
         contour line. Defaults to None, not drawing a circle. Can instead also
         be conveniently set to ``eeg_positions.config.RADIUS_INNER_CONTOUR``,
-        which is the Fpz-T8-Oz-T7 contour line.
+        which is the Fpz-T8-Oz-T7 contour line if Nz-T10-Iz-T9 is the equator.
     show_axis : bool
         Whether or not to show the coordinate system x- and y-axes. Defaults to False.
 
@@ -141,6 +148,34 @@ def _plot_2d_head(radius_inner_contour=None, show_axis=False):
     return fig, ax
 
 
+def _get_radius_inner_circle(coords):
+    """Get the radius of the Fpz-T8-Oz-T7 contour in 2D coordinates.
+
+    Parameters
+    ----------
+    coords : pandas.DataFrame
+        The coordinates with the columns ``"label"``, ``"x"``, and ``"y"``.
+
+    Returns
+    -------
+    radius : float | None
+        ``None`` if the contour is not a circle inside the head outline. If no
+        electrode shows where the contour is, ``RADIUS_INNER_CONTOUR``.
+
+    """
+    radii = np.hypot(coords["x"].astype(float), coords["y"].astype(float))
+    fpz_contour = horizontal_Fpz_T8_Oz + horizontal_Fpz_T7_Oz
+    fpz_radii = radii[coords["label"].isin(fpz_contour)].dropna()
+    if len(fpz_radii) > 0:
+        radius = fpz_radii.median()
+        is_circle = np.allclose(fpz_radii, radius, atol=0.01)
+        return radius if is_circle and radius < 0.99 else None
+
+    nz_contour = horizontal_Nz_T10_Iz + horizontal_Nz_T9_Iz + LANDMARKS
+    nz_radii = radii[coords["label"].isin(nz_contour)].dropna()
+    return RADIUS_INNER_CONTOUR if np.allclose(nz_radii, 1, atol=0.01) else None
+
+
 def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
     """Plot standard EEG electrode coordinates.
 
@@ -154,6 +189,10 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
         Optional keyword arguments to be passed to the
         :meth:`matplotlib.axes.Axes.scatter`
         or its 3D variant, depending on the dimensions of `coords`.
+        To style electrodes individually, pass lists with one value per row of
+        `coords`, for example ``{"color": ["red", "blue"]}`` for two electrodes.
+        In 3D, ``depthshade`` defaults to ``False``, so that all electrodes are
+        equally opaque.
     text_kwargs : dict
         Optional keyword arguments to be passed to the
         :meth:`matplotlib.axes.Axes.text`.
@@ -164,6 +203,15 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
         The Figure object.
     ax : matplotlib.axes.Axes
         The Axes object.
+
+    Notes
+    -----
+    In 2D, the outer circle has a radius of 1. The inner circle is the
+    Fpz-T8-Oz-T7 contour, drawn at the radius of the electrodes on it. It is left
+    out if these electrodes are on or outside the outer circle, or if their radii
+    differ. If `coords` has none of these electrodes, the circle is drawn where
+    :func:`get_elec_coords` places the contour by default, unless electrodes on the
+    Nz-T10-Iz-T9 contour or landmarks show that they are not on the outer circle.
 
     """
     # input check
@@ -178,20 +226,20 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
     dim = "3d" if "z" in coords.columns else "2d"
 
     # update kwargs
-    scatter_settings = dict()
+    scatter_settings = dict(zorder=2.5) if dim == "2d" else dict(depthshade=False)
     scatter_settings.update(scatter_kwargs)
-    text_settings = dict(fontsize=6)
+    text_settings = dict() if "size" in text_kwargs else dict(fontsize=6)
     text_settings.update(text_kwargs)
 
     if dim == "2d":
-        fig, ax = _plot_2d_head(RADIUS_INNER_CONTOUR)
+        fig, ax = _plot_2d_head(_get_radius_inner_circle(coords))
         if not coords.empty:
             max_coord = max(coords["x"].abs().max(), coords["y"].abs().max())
             if max_coord > 1.0:
                 max_extent = max_coord * 1.15
                 ax.set_xlim([-max_extent, max_extent])
                 ax.set_ylim([-max_extent, max_extent])
-        ax.scatter(coords["x"], coords["y"], zorder=2.5, **scatter_settings)
+        ax.scatter(coords["x"], coords["y"], **scatter_settings)
         for _, row in coords.iterrows():
             ax.text(row["x"], row["y"], row["label"], **text_settings)
 
@@ -199,8 +247,9 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
         assert dim == "3d"
         fig, ax = _plot_spherical_head()
 
+        if not coords.empty:
+            ax.scatter3D(coords["x"], coords["y"], coords["z"], **scatter_settings)
         for _, row in coords.iterrows():
-            ax.scatter3D(row["x"], row["y"], row["z"], **scatter_settings)
             ax.text(row["x"], row["y"], row["z"], row["label"], **text_settings)
 
     return fig, ax
