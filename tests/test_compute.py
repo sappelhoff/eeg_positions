@@ -371,6 +371,20 @@ def test_get_elec_coords_io():
     del sys.modules["mne"]
 
 
+@pytest.mark.parametrize("equator", ["Nz-T10-Iz-T9", "Fpz-T8-Oz-T7"])
+def test_get_elec_coords_order_of_landmarks(equator):
+    """Test that unsorted tables end with the landmarks in a fixed order."""
+    coords = get_elec_coords(system="1020", equator=equator)
+    assert coords["label"].to_list()[-3:] == ["NAS", "RPA", "LPA"]
+
+
+def test_get_elec_coords_empty_result():
+    """Test that a table without rows has the same columns and types as others."""
+    coords = get_elec_coords(elec_names=["LPA"], drop_landmarks=True)
+    assert len(coords) == 0
+    pd.testing.assert_series_equal(coords.dtypes, get_elec_coords().dtypes)
+
+
 def test_get_available_elec_names():
     """Test get_available_elec_names."""
     match = "Unknown input for `system`: bogus"
