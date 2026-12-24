@@ -76,7 +76,7 @@ info.set_montage(montage, match_alias=newer_names)
 
 values = [-ch["loc"][1] for ch in info["chs"]]
 fig, ax = plt.subplots()
-mne.viz.plot_topomap(values, info, axes=ax, names=ch_names)
+mne.viz.plot_topomap(values, info, axes=ax, names=ch_names, sensors=False)
 
 # %%
 # Which equator and which ``sphere``?
