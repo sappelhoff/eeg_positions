@@ -37,10 +37,11 @@ def get_alias_mapping():
     Returns
     -------
     alias_mapping : dict
-        A dictionary mapping electrode names to a list of alias
-        names. The keys are electrode names that are *not* in the
-        10-05 namespace, but they map to values that *are* in that
-        namespace. However, see also "Notes" below.
+        A dictionary mapping each electrode name to its alias, a str.
+        The keys are electrode names that are *not* in the 10-05
+        namespace. The values are names in the 10-05 namespace, or
+        canonical cEEGrid names like ``"ceegrid_L01"``.
+        However, see also "Notes" below.
 
     Notes
     -----
@@ -49,6 +50,8 @@ def get_alias_mapping():
     "LPA" position with some (x, y, z) offset in the coordinate
     system. These positions are returned with a mapping like:
     ``{"name": "alias+(x, y, z)"}``.
+    "A1" and "A2" lie slightly outside the ear points (LPA and RPA).
+    They are not at the height of the earlobe, which is lower.
 
     Examples
     --------
@@ -247,7 +250,7 @@ def get_elec_coords(
         from the coordinate data before returning `coords`. Dropping can be helpful,
         because in our model NAS, LPA, and RPA coincide with Nz, T9, and T10
         respectively.
-        Defaults to ``True``.
+        Defaults to ``False``.
     dim : "2d" | "3d"
         Return `coords` either in 2D (x, y) or 3D (x, y, z). If ``"2d"`` is
         selected, the coordinates are first computed as 3D, and then projected
@@ -261,7 +264,7 @@ def get_elec_coords(
         coordinates to the mne system, and because ``mne.channels.DigMontage``objects
         always contain 3D values. If ``True``, a recent version of ``mne`` is required.
         Defaults to ``False``, returning `coords` as a ``pandas.DataFrame`` object.
-    equator_contour : "Nz-T10-Iz-T9" | "Fpz-T8-Oz-T7"
+    equator : "Nz-T10-Iz-T9" | "Fpz-T8-Oz-T7"
         Control which contour line of electrodes should be at the equator of
         the sphere. Both permissible options (``"Nz-T10-Iz-T9"`` or ``"Fpz-T8-Oz-T7"``)
         are reasonable assumptions.
