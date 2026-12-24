@@ -1,7 +1,7 @@
 """
-==================================
-Plot sensors on realistic surfaces
-==================================
+==============================================
+Why spherical positions do not fit a real head
+==============================================
 
 Sometimes you may want to plot sensor positions on a realistic surface,
 like an actual head.
@@ -32,7 +32,7 @@ from eeg_positions import get_elec_coords
 
 # %%
 # Get fsaverage data via MNE-Python, this will download some data.
-subjects_dir = mne.datasets.fetch_fsaverage().parent
+subjects_dir = mne.datasets.fetch_fsaverage(verbose="ERROR").parent
 
 # %%
 # Get idealized sensor positions that were computed on a sphere

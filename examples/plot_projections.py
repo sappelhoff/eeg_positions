@@ -1,7 +1,7 @@
 """
-=============================
-From the sphere to a flat map
-=============================
+======================
+Compare 2D projections
+======================
 
 A flat map of the head distorts the electrode positions, just like a map of the Earth
 distorts the continents. How it does so depends on the *projection*. This example

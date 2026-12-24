@@ -47,7 +47,7 @@ from eeg_positions.config import CONTOUR_ORDER_Nz_EQUATOR
 # MNE-Python provides the surface and the first three landmarks. Both are in the
 # "MRI" coordinate frame of ``fsaverage``. We convert them from meters to millimeters.
 # The surface is smooth, and has no nose or ears.
-subjects_dir = mne.datasets.fetch_fsaverage().parent
+subjects_dir = mne.datasets.fetch_fsaverage(verbose="ERROR").parent
 bem_dir = subjects_dir / "fsaverage" / "bem"
 
 surface = mne.read_bem_surfaces(bem_dir / "fsaverage-head.fif")[0]
