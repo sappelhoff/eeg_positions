@@ -62,13 +62,14 @@ A sphere needs an equator, and the ``equator`` parameter offers two:
 - ``"Fpz-T8-Oz-T7"``: the equator follows the line along which the head circumference is
   measured. The landmarks and many electrodes lie below it and are drawn outside the
   head in 2D. When plotting such a montage with MNE-Python, pass ``sphere="auto"``,
-  because the default sphere is 36 mm too low for it.
+  because its default sphere for plotting is 36 mm too low for it.
 
 The example :ref:`sphx_glr_auto_examples_plot_equators.py` shows both side by side.
 
 The recommendation is for plotting, which only needs a head outline. Source modeling
-also needs a head model, and the electrodes should lie on its surface. MNE-Python's
-default sphere model fits the ``"Fpz-T8-Oz-T7"`` positions better, see the
+needs a head model, and the electrodes should lie on its surface. For this, MNE-Python
+has another default sphere, 40 mm higher than the one for plotting. It fits the
+``"Fpz-T8-Oz-T7"`` positions better, see the
 :ref:`MNE-Python example <sphx_glr_auto_examples_use_mne.py>`. But a sphere is only a
 rough model of a head, so source modeling with either option is not very meaningful.
 Use measured positions or positions on a :ref:`realistic head

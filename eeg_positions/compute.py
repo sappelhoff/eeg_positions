@@ -342,7 +342,7 @@ def get_elec_coords(
     the other one, pass ``sphere="auto"``. See the
     :ref:`MNE-Python example <sphx_glr_auto_examples_use_mne.py>`.
 
-    For source modeling, the default sphere model of MNE-Python fits the
+    For source modeling, MNE-Python has another default sphere, which fits the
     ``"Fpz-T8-Oz-T7"`` positions better, see the same example. But source modeling
     with idealized positions on a sphere is not very meaningful with either equator.
     Use measured positions or a template on a realistic head instead.
