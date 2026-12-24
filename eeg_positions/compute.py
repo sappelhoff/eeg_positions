@@ -474,7 +474,7 @@ def get_elec_coords(
             [(front, top, back)] * 2
             + [(back, top, front)] * 2
             + [(left, top, right)] * 2
-            + [(right, top, left)][::-1] * 2
+            + [(right, top, left)] * 2
         )
 
         for label, frac, arc in zip(p_to_find, p_fracs, p_arc):
