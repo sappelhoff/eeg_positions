@@ -22,6 +22,7 @@ Changelog
 - raise an error in :func:`eeg_positions.get_elec_coords` for an empty ``elec_names`` (previously returned the whole ``system``), for repeated names (previously mostly dropped), and for a ``sort`` that is not a boolean, by `Stefan Appelhoff`_ (:github:`#61`)
 - :func:`eeg_positions.plot_coords` draws all electrodes in one color by default in 3D, without fading them by depth, and accepts one value per electrode (for example for ``color`` or ``s``) as in 2D, by `Stefan Appelhoff`_ (:github:`#61`)
 - :func:`eeg_positions.plot_coords` draws the inner circle in 2D at the radius of the electrodes on the Fpz-T8-Oz-T7 contour, and leaves it out if that contour is the equator, where it did not match any electrodes, by `Stefan Appelhoff`_ (:github:`#61`)
+- :func:`eeg_positions.get_elec_coords` is more than ten times faster, by `Stefan Appelhoff`_
 
 2.1.2 (2024-12-11)
 ------------------
