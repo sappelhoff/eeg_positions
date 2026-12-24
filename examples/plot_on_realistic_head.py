@@ -55,16 +55,11 @@ head = pv.PolyData.from_regular_faces(surface["rr"] * 1000, surface["tris"])
 fiducials = mne.coreg.get_mni_fiducials("fsaverage", subjects_dir)
 lpa, nasion, rpa = (point["r"] * 1000 for point in fiducials)
 
-print("surface:  ", surface["coord_frame"])
-print("fiducials:", fiducials[0]["coord_frame"])
-
 # %%
 # There is no inion among the landmarks of ``fsaverage``, so we take a published one.
 # `Cutini et al. (2011) <https://doi.org/10.1016/j.neuroimage.2010.09.030>`_ located the
 # inion on the ICBM152 template by visual inspection, and list its MNI coordinates in
-# their Table 1. ``fsaverage`` is aligned to an older version of MNI space (MNI305), but
-# at this point the two versions differ by only about 3 mm. That covers the alignment
-# only: the two heads also differ in shape, as the distance to the surface below shows.
+# their Table 1. The two templates are not the same head, so this is an approximation.
 inion = np.array([0.0, -114.0, -30.0])
 
 
@@ -141,29 +136,21 @@ def points_at_fractions(curve, fractions):
 # Cz lies halfway between Nz and Iz, and also halfway between LPA and RPA. But we need
 # Cz to define the planes for these two contours. So we start with a guess, move it to
 # the middle of the first contour, then of the second contour, and repeat this until it
-# stops moving.
+# stops moving. We start at the highest point of the head, but starting 60 mm further to
+# the front, back, or left gives the same result.
 
 
-def find_cz(landmarks, guess):
-    """Return the point halfway along both midlines, and the size of each move."""
-    cz, moves = guess, [np.inf]
-    while moves[-1] > 0.001:
+def find_cz(landmarks):
+    """Return the point halfway along both midlines."""
+    cz, move = head.points[np.argmax(head.points[:, 2])], np.inf
+    while move > 0.001:
         previous = cz
         for start, end in [("Nz", "Iz"), ("LPA", "RPA")]:
             contour = np.vstack(cut_head(landmarks[start], cz, landmarks[end]))
             cz = points_at_fractions(contour, [0.5])[0]
-        moves.append(np.linalg.norm(cz - previous))
-    return cz, moves[1:]
+        move = np.linalg.norm(cz - previous)
+    return cz
 
-
-# %%
-# This takes only a few rounds. The result is the same whether we start at the highest
-# point of the head, or clearly too far to the front, back, or left:
-highest = head.points[np.argmax(head.points[:, 2])]
-for shift in [(0, 0, 0), (0, 60, 0), (0, -60, 0), (-60, 0, 0)]:
-    guess = move_to_surface(highest + shift)
-    cz, moves = find_cz(landmarks, guess)
-    print(f"Cz at {cz.round(2)} mm, moves:", ", ".join(f"{m:.3f} mm" for m in moves))
 
 # %%
 # Placing all electrodes
@@ -187,12 +174,13 @@ for shift in [(0, 0, 0), (0, 60, 0), (0, -60, 0), (-60, 0, 0)]:
 # So T9 and T10 are *not* at the preauricular points, which only define Cz and the plane
 # of the lowest row. Likewise, T7, T8, T9h, and T10h first get a position on the contour
 # from T9 over Cz to T10. It defines the plane of their row, and the equal steps along
-# the row then replace it.
+# the row then replace it. The paper uses the contour from LPA over Cz to RPA for this,
+# which moves T7 and T8 by less than 0.1 mm.
 
 
 def place_electrodes(landmarks):
     """Return the positions of all electrodes in the 10-05 system."""
-    cz, _ = find_cz(landmarks, guess=highest)
+    cz = find_cz(landmarks)
     nz, lpa, rpa, iz = (landmarks[name] for name in ["Nz", "LPA", "RPA", "Iz"])
     positions = {"Nz": nz, "T9": lpa, "T10": rpa, "Iz": iz, "Cz": cz}
     for contour in CONTOUR_ORDER_Nz_EQUATOR:
@@ -217,7 +205,7 @@ for name, ear in [("T9", "LPA"), ("T10", "RPA")]:
 # %%
 # Let's look at some contours from the front left: from Nz over Cz to Iz (blue), from T9
 # over Cz to T10 (orange), from Fpz over T7 to Oz (green), and from Nz over T9 to Iz
-# (pink). The black ball is the preauricular point, which is behind T9.
+# (pink). The black ball is the left preauricular point (LPA).
 
 # an interactive window would block the build of the documentation
 off_screen = pv.BUILDING_GALLERY or None
@@ -258,12 +246,19 @@ for ends, color in contours.items():
         if (contour[0], contour[len(contour) // 2], contour[-1]) == ends:
             add_balls(plotter, [positions[name] for name in contour], color, size=2.2)
 add_balls(plotter, [landmarks["LPA"]], "black", size=2.8)
-# the labels are to the right of the electrodes, and moved up or down to avoid the lines
-label_heights = {"Nz": -3, "Fpz": 5, "Cz": 8, "T7": 8, "T9": -12, "LPA": 11}
+# shift the labels, so that they don't cover the lines
+label_shifts = {
+    "Nz": (-4, -4, -3),
+    "Fpz": (-4, -4, 5),
+    "Cz": (-4, -4, 8),
+    "T7": (-4, -4, 8),
+    "T9": (12, 12, 1),
+    "LPA": (-4, -4, -12),
+}
 points = positions | landmarks
 plotter.add_point_labels(
-    [points[name] + (-4, -4, height) for name, height in label_heights.items()],
-    list(label_heights),
+    [points[name] + shift for name, shift in label_shifts.items()],
+    list(label_shifts),
     font_size=22,
     text_color="black",
     shape=None,
@@ -274,8 +269,8 @@ look_from(plotter, (-1, 0.9, 0.6))
 plotter.show()
 
 # %%
-# And here are all positions, seen from the front left, the back right, and the top. The
-# larger, dark balls are the electrodes of the 10-20 system.
+# And here are all positions, seen from the front left, the back right, and the top (the
+# front is up). The larger, dark balls are the electrodes of the 10-20 system.
 
 # sphinx_gallery_thumbnail_number = 2
 system1020 = get_available_elec_names("1020")
@@ -301,20 +296,16 @@ plotter.show()
 # How much does the inion matter?
 # -------------------------------
 #
-# The inion is hard to find, both on a real head and in a scan, and sources disagree.
-# Jurcak et al. (2007) marked it on the scans of 17 people, and in their Figure 2 the
-# average is about 8 mm higher than the inion that we used. In the ``fsaverage_1005``
-# montage of MNE-Python, it is further down. That one is not an anatomical landmark: it
-# was `constructed <https://gist.github.com/larsoner/5af20934521278927c8a3056df2bcb69>`_
-# by mirroring the nasion to the back of the head.
+# The inion is hard to find, both on a real head and in a scan, and sources disagree. In
+# the ``fsaverage_1005`` montage of MNE-Python, it is further down than ours. That one
+# is not an anatomical landmark, but the nasion, mirrored to the back of the head and
+# moved to the scalp. The montage was computed on the same head surface with
+# FieldTrip, see `this script
+# <https://gist.github.com/larsoner/5af20934521278927c8a3056df2bcb69>`_.
 #
-# Let's repeat the computation with the inion from MNE-Python. This montage does not
-# state its coordinate frame, so we first check that its electrodes are on our surface.
+# Let's repeat the computation with the inion from MNE-Python:
 montage_mne = mne.channels.make_standard_montage("fsaverage_1005").get_positions()
 positions_mne = {name: xyz * 1000 for name, xyz in montage_mne["ch_pos"].items()}
-
-gaps = [np.linalg.norm(xyz - move_to_surface(xyz)) for xyz in positions_mne.values()]
-print(f"largest distance to the surface: {max(gaps):.4f} mm")
 
 
 def print_distances(positions1, positions2):
@@ -367,6 +358,5 @@ print_distances(other_positions, positions_mne)
 # Half of the electrodes agree to within 0.3 mm. The largest distances are at and around
 # Cz, which is not exactly halfway from Nz to Iz in ``fsaverage_1005``.
 #
-# T9 and T10 agree as well, although they are 11 to 12 mm away from the preauricular
-# points. So "10-05 positions" on a realistic head are only fully defined together with
-# the landmarks and the rules that were used to compute them.
+# So "10-05 positions" on a realistic head are only fully defined together with the
+# landmarks and the rules that were used to compute them.
