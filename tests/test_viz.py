@@ -1,11 +1,15 @@
 """Test the visualization functions."""
 
 import matplotlib
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.colors import to_rgba
+from matplotlib.patches import Circle
 
 from eeg_positions import get_elec_coords, plot_coords
+from eeg_positions.config import RADIUS_INNER_CONTOUR
 from eeg_positions.viz import _plot_2d_head, _plot_spherical_head
 
 # No-display backend for tests
@@ -72,3 +76,117 @@ def test_plot_coords_overrides_defaults(dim):
     assert [text.get_fontsize() for text in ax.texts] == [6, 6]
     if dim == "2d":
         assert ax.collections[-1].get_zorder() == 2.5
+
+
+def test_plot_coords_3d_colors():
+    """Test the default color, and one color per electrode, in 3D."""
+    coords = get_elec_coords(elec_names=["Fz", "Cz", "Pz"], dim="3d")
+
+    # facecolors are only final after drawing
+    fig, ax = plot_coords(coords)
+    fig.canvas.draw()
+    facecolors = {tuple(color) for color in ax.collections[-1].get_facecolor()}
+    assert facecolors == {to_rgba("C0")}
+
+    colors = ["red", "lime", "blue"]
+    for key in ("color", "c"):
+        fig, ax = plot_coords(coords, scatter_kwargs={key: colors, "s": [10, 20, 30]})
+        fig.canvas.draw()
+        facecolors = {tuple(color) for color in ax.collections[-1].get_facecolor()}
+        assert facecolors == {to_rgba(color) for color in colors}
+
+    fig, ax = plot_coords(coords, scatter_kwargs={"color": "red"})
+    fig.canvas.draw()
+    facecolors = {tuple(color) for color in ax.collections[-1].get_facecolor()}
+    assert facecolors == {to_rgba("red")}
+
+
+def test_plot_coords_3d_positions():
+    """Test that markers are drawn at the given positions in 3D."""
+    coords = pd.DataFrame(
+        {"label": ["a", "b"], "x": [0.0, 0.6], "y": [1.0, 0.0], "z": [0.0, -0.8]}
+    )
+    _, ax = plot_coords(coords.iloc[:0])
+    assert len(ax.texts) == 0
+    _, ax = plot_coords(coords)
+    # matplotlib has no public access to the z positions of markers
+    markers = np.transpose(ax.collections[-1]._offsets3d)
+    np.testing.assert_allclose(markers, coords[["x", "y", "z"]])
+    assert [text.get_text() for text in ax.texts] == ["a", "b"]
+    texts = [text.get_position_3d() for text in ax.texts]
+    np.testing.assert_allclose(texts, coords[["x", "y", "z"]])
+
+
+def test_plot_coords_empty_3d():
+    """Test that a 3D plot without electrodes can be drawn."""
+    fig, _ = plot_coords(pd.DataFrame(columns=["label", "x", "y", "z"]))
+    fig.canvas.draw()
+
+
+def _get_circle_radii(coords):
+    """Get the radii of the circles that plot_coords draws in 2D."""
+    fig, ax = plot_coords(coords)
+    plt.close(fig)
+    return sorted(circle.radius for circle in ax.findobj(Circle))
+
+
+@pytest.mark.parametrize("drop_landmarks", [True, False])
+@pytest.mark.parametrize("system", ["1020", "1010", "1005"])
+def test_plot_coords_inner_circle(system, drop_landmarks):
+    """Test that the inner circle is only drawn where it is a contour."""
+    kwargs = dict(system=system, drop_landmarks=drop_landmarks)
+    # the angle between Cz and the contour is 72 degrees
+    inner = np.tan(np.deg2rad(72 / 2))
+    radii = _get_circle_radii(get_elec_coords(equator="Nz-T10-Iz-T9", **kwargs))
+    np.testing.assert_allclose(radii, [inner, 1], atol=1e-3)
+    radii = _get_circle_radii(get_elec_coords(equator="Fpz-T8-Oz-T7", **kwargs))
+    assert radii == [1]
+
+
+@pytest.mark.parametrize("elec_names", [["T8"], ["Nz"], ["LPA"], ["Cz", "Iz", "C3"]])
+def test_plot_coords_inner_circle_few_electrodes(elec_names):
+    """Test that one electrode on a known contour is enough."""
+    coords = get_elec_coords(elec_names=elec_names, equator="Fpz-T8-Oz-T7")
+    assert _get_circle_radii(coords) == [1]
+    assert len(_get_circle_radii(get_elec_coords(elec_names=elec_names))) == 2
+
+
+def test_plot_coords_inner_circle_other_projection():
+    """Test that the inner circle runs through the electrodes in other projections."""
+    coords = get_elec_coords(system="1005", dim="3d")
+    # equidistant projection: Cz in the center, the equator at a radius of 1
+    scaling = np.arccos(coords["z"].clip(-1, 1)) / (np.pi / 2)
+    scaling /= np.hypot(coords["x"], coords["y"]).replace(0, 1)
+    coords = coords.assign(x=coords["x"] * scaling, y=coords["y"] * scaling)
+    radii = _get_circle_radii(coords[["label", "x", "y"]])
+    np.testing.assert_allclose(radii, [72 / 90, 1], atol=1e-3)
+
+
+def test_plot_coords_object_dtype():
+    """Test that 2D coordinates of object dtype, as after transposing, are plotted."""
+    coords = get_elec_coords(system="1020").T.T
+    assert coords["x"].dtype == object
+    np.testing.assert_allclose(
+        _get_circle_radii(coords), [RADIUS_INNER_CONTOUR, 1], atol=1e-3
+    )
+
+
+@pytest.mark.parametrize(
+    "labels, x, y, expected",
+    [
+        ([], [], [], [RADIUS_INNER_CONTOUR, 1]),
+        (["Cz", "C3"], [0, -0.4], [0, 0], [RADIUS_INNER_CONTOUR, 1]),
+        (["foo", 1, None], [0, 1, 2], [0, 1, 2], [RADIUS_INNER_CONTOUR, 1]),
+        (["Fpz", "Cz"], [np.nan, 0], [np.nan, 0], [RADIUS_INNER_CONTOUR, 1]),
+        # known labels, but not on a unit sphere
+        (["Fpz", "Oz"], [0, 0], [0.07, -0.07], [0.07, 1]),
+        (["Fpz", "Oz"], [0, 0], [70, -70], [1]),
+        (["Nz", "Iz"], [0, 0], [95, -95], [1]),
+        # no common radius, as on a realistic head
+        (["Fpz", "T8"], [0, 0.6], [0.8, 0], [1]),
+    ],
+)
+def test_plot_coords_inner_circle_other_data(labels, x, y, expected):
+    """Test the inner circle for coordinates that are not from this package."""
+    coords = pd.DataFrame({"label": labels, "x": x, "y": y})
+    np.testing.assert_allclose(_get_circle_radii(coords), expected)

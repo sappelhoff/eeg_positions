@@ -243,6 +243,7 @@ def get_elec_coords(
         Additionally, several extra electrodes are made available.
         Use :func:`get_available_elec_names` and
         :func:`get_alias_mapping` for more information.
+        The list must not be empty, and must not contain a name more than once.
         If ``None``, all electrode specified in `system` are returned.
         Defaults to ``None``.
     drop_landmarks : bool
@@ -263,6 +264,7 @@ def get_elec_coords(
         This is done because the anatomical landmarks are needed to "fit" the
         coordinates to the mne system, and because ``mne.channels.DigMontage``objects
         always contain 3D values. If ``True``, a recent version of ``mne`` is required.
+        The coordinate frame of the montage depends on `equator`, see Notes.
         Defaults to ``False``, returning `coords` as a ``pandas.DataFrame`` object.
     equator : "Nz-T10-Iz-T9" | "Fpz-T8-Oz-T7"
         Control which contour line of electrodes should be at the equator of
@@ -335,6 +337,17 @@ def get_elec_coords(
     The units of the coordinate system are arbitrary, because all coordinates
     are computed on a unit sphere (that is, a sphere with radius 1).
 
+    If `as_mne_montage` is ``True``, the coordinates are in meters, on a sphere
+    with a radius of 95 mm. In the "head" coordinate frame of MNE-Python, the
+    landmarks lie at ``z = 0``. This is the case for ``"Nz-T10-Iz-T9"``, so that
+    montage is in the "head" frame. For ``"Fpz-T8-Oz-T7"``, the landmarks lie
+    36.4 mm lower, and the coordinate frame of the montage is "unknown".
+    MNE-Python then aligns the positions by the landmarks when the montage is
+    set (for example with ``raw.set_montage``), which moves them up by 36.4 mm.
+    To use the montage itself in the "head" frame, for example to transform it to
+    another frame or to combine it with a montage in the "head" frame, convert it
+    with ``mne.channels.transform_to_head(montage)``.
+
     For the cEEGrid array (``system="ceegrid"``), idealized coordinates are
     derived from the BESA spherical coordinates in Martin Bleichner's
     cEEGrid EEGLAB plugin (``elec_cEEGrid.elp``; [2]_).
@@ -371,6 +384,11 @@ def get_elec_coords(
         elec_names = []
     elif not isinstance(elec_names, list):
         raise ValueError("`elec_names` must be a list of str or None.")
+    elif len(elec_names) == 0:
+        raise ValueError(
+            "`elec_names` must not be empty. Use None to get all electrodes "
+            "of `system`."
+        )
     else:
         elec_names = list(elec_names)
     orig_elec_names = list(elec_names)
@@ -385,14 +403,19 @@ def get_elec_coords(
         )
         raise ValueError(msg)
 
+    repeated = sorted({name for name in elec_names if elec_names.count(name) > 1})
+    if len(repeated) > 0:
+        raise ValueError(f"`elec_names` must not contain repeated names: {repeated}")
+
     dims = ["2d", "3d"]
     if dim not in dims:
         raise ValueError(f"`dim` must be one of {dims}.")
 
     for val, name in zip(
-        (as_mne_montage, drop_landmarks), ("as_mne_montage", "drop_landmarks")
+        (as_mne_montage, drop_landmarks, sort),
+        ("as_mne_montage", "drop_landmarks", "sort"),
     ):
-        if not isinstance(val, bool):
+        if not isinstance(val, (bool, np.bool_)):
             raise ValueError(f"`{name}` must be a boolean value, but found: {val}")
 
     # handle aliases
@@ -550,9 +573,7 @@ def get_elec_coords(
         df_selection = df_selection.sort_values(by="label")
     elif len(orig_elec_names) > 0:
         df_selection = (
-            df_selection.set_index("label")
-            .reindex(list(dict.fromkeys(orig_elec_names)))
-            .reset_index()
+            df_selection.set_index("label").reindex(orig_elec_names).reset_index()
         )
 
     # return as mne DigMontage object (or not)
@@ -583,8 +604,11 @@ def get_elec_coords(
         LPA = landmark_pos["LPA"] * mne.defaults.HEAD_SIZE_DEFAULT
         RPA = landmark_pos["RPA"] * mne.defaults.HEAD_SIZE_DEFAULT
 
+        # the landmarks are at z = 0, as the "head" frame requires, only if they
+        # are on the equator; mne aligns montages in the "unknown" frame
+        coord_frame = "head" if equator == "Nz-T10-Iz-T9" else "unknown"
         coords = mne.channels.make_dig_montage(
-            ch_pos=ch_pos, nasion=NAS, lpa=LPA, rpa=RPA, coord_frame="head"
+            ch_pos=ch_pos, nasion=NAS, lpa=LPA, rpa=RPA, coord_frame=coord_frame
         )
 
         # return early

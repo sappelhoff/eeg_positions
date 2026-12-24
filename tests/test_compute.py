@@ -252,6 +252,35 @@ def test_montage_positions():
     np.testing.assert_allclose(positions["rpa"], (0.095, 0, 0), atol=1e-5)
 
 
+@pytest.mark.parametrize(
+    "equator, coord_frame, landmark_z",
+    [
+        ("Nz-T10-Iz-T9", "head", 0),
+        ("Fpz-T8-Oz-T7", "unknown", -0.095 * np.sin(np.deg2rad(22.5))),
+    ],
+)
+def test_montage_is_aligned_to_head_frame(equator, coord_frame, landmark_z):
+    """Test that MNE-Python places the landmarks of a montage at z = 0."""
+    import mne
+
+    montage = get_elec_coords(
+        elec_names=["Cz", "T8"], as_mne_montage=True, equator=equator
+    )
+    positions = montage.get_positions()
+    assert positions["coord_frame"] == coord_frame
+    np.testing.assert_allclose(positions["ch_pos"]["Cz"], (0, 0, 0.095), atol=1e-5)
+
+    info = mne.create_info(montage.ch_names, sfreq=100, ch_types="eeg")
+    aligned = info.set_montage(montage).get_montage().get_positions()
+    assert aligned["coord_frame"] == "head"
+    for landmark in ("nasion", "lpa", "rpa"):
+        np.testing.assert_allclose(positions[landmark][2], landmark_z, atol=1e-5)
+        np.testing.assert_allclose(aligned[landmark][2], 0, atol=1e-5)
+    for name, position in positions["ch_pos"].items():
+        expected = position - (0, 0, landmark_z)
+        np.testing.assert_allclose(aligned["ch_pos"][name], expected, atol=1e-5)
+
+
 def test_get_elec_coords_io():
     """Test bad inputs to get_elec_coords."""
     match = "`equator` must be one of"
@@ -283,6 +312,28 @@ def test_get_elec_coords_io():
     match = "must be a boolean value, but found"
     with pytest.raises(ValueError, match=match):
         get_elec_coords(drop_landmarks="True")
+
+    for sort in ("False", None, 0):
+        with pytest.raises(ValueError, match="`sort` must be a boolean value"):
+            get_elec_coords(sort=sort)
+    coords = get_elec_coords(elec_names=["Fz", "Cz"], sort=np.True_)
+    assert coords.label.to_list() == ["Cz", "Fz"]
+
+    with pytest.raises(ValueError, match="`elec_names` must not be empty"):
+        get_elec_coords(elec_names=[])
+
+    for elec_names, repeated in [
+        (["Cz", "Fz", "Cz"], "Cz"),
+        (["A1", "A1"], "A1"),
+        (["M1", "M1"], "M1"),
+    ]:
+        match = rf"must not contain repeated names: \[.{repeated}.\]"
+        with pytest.raises(ValueError, match=match):
+            get_elec_coords(elec_names=elec_names)
+
+    # different names for the same or a nearby position are not repeated names
+    elec_names = ["A1", "LPA", "T9"]
+    assert get_elec_coords(elec_names=elec_names).label.to_list() == elec_names
 
     match = "You specified the same electrode position using two aliases"
     with pytest.raises(ValueError, match=match):
