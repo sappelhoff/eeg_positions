@@ -234,7 +234,7 @@ assert set(expected.index) == set(positions)
 print(f"Largest difference: {difference.abs().to_numpy().max()}")
 
 # %%
-# The other option for ``equator`` uses the same contours, but starts from other points,
-# see :ref:`sphx_glr_auto_examples_plot_equators.py`. The contours can also be placed on
-# a head that is not a sphere, see
+# The other option for ``equator`` uses almost the same contours, but starts from other
+# points, see :ref:`sphx_glr_auto_examples_plot_equators.py`. The contours can also be
+# placed on a head that is not a sphere, see
 # :ref:`sphx_glr_auto_examples_plot_on_realistic_head.py`.

@@ -105,12 +105,12 @@ for equator in equators:
 # -----------------
 # - ``"Nz-T10-Iz-T9"`` is recommended for plotting. The landmarks nasion (Nz) and left
 #   and right preauricular point (T9 and T10) lie on the equator, and all electrodes of
-#   the 10-05 system are drawn inside the head in 2D.
+#   the 10-05 system are drawn inside or on the head outline in 2D.
 # - ``"Fpz-T8-Oz-T7"`` puts the equator where the head circumference is measured on a
 #   real head. Use it to match plots that have Fpz, T8, Oz, and T7 on the head outline.
 #
 # Source modeling is a different matter: there, the electrodes must fit a head model.
-# The default sphere model of MNE-Python fits ``"Fpz-T8-Oz-T7"`` better, but source
-# modeling with idealized positions on a sphere is not very meaningful with either
-# option. :ref:`sphx_glr_auto_examples_use_mne.py` has the numbers, and shows which
-# ``sphere`` to pass when plotting.
+# The sphere that MNE-Python uses for this by default fits ``"Fpz-T8-Oz-T7"`` better,
+# but source modeling with idealized positions on a sphere is not very meaningful with
+# either option. :ref:`sphx_glr_auto_examples_use_mne.py` has the numbers, and shows
+# which ``sphere`` to pass when plotting.
