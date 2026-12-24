@@ -291,9 +291,9 @@ print(f"Largest shift: {shift.max():.2f} head radii, at {shift.idxmax()}")
 # Below the equator
 # -----------------
 # So far, the equator ran through Nz, T10, Iz, and T9, which is the default. With
-# ``equator="Fpz-T8-Oz-T7"``, it runs through these electrodes instead. All other
-# electrodes except Cz move down with them, so their angles from Cz are larger, and Nz
-# and Iz are now below the equator. Here are the electrodes on the midline:
+# ``equator="Fpz-T8-Oz-T7"``, it runs through Fpz, T8, Oz, and T7 instead. All
+# electrodes except Cz move down, so their angles from Cz are larger, and Nz and Iz are
+# now below the equator. Here are the electrodes on the midline:
 
 names = ["Nz", "Fpz", "AFz", "Fz", "FCz", "Cz", "CPz", "Pz", "POz", "Oz", "Iz"]
 midline = get_elec_coords(elec_names=names, dim="3d", equator="Fpz-T8-Oz-T7")
