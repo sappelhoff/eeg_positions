@@ -18,6 +18,7 @@ Changelog
 - allow ``zorder`` in ``scatter_kwargs`` for 2D plots, and ``size`` in ``text_kwargs``, in :func:`eeg_positions.plot_coords`, by `Stefan Appelhoff`_ (:github:`#59`)
 - return a copy from :func:`eeg_positions.get_available_elec_names`, so that changing the list does not affect later results, by `Stefan Appelhoff`_ (:github:`#59`)
 - raise the usual error message when a list is passed as ``system``, by `Stefan Appelhoff`_ (:github:`#59`)
+- fix the height of MNE-Python montages with ``equator="Fpz-T8-Oz-T7"``: MNE-Python placed all positions 36.4 mm too low, because the montage was declared to be in the "head" coordinate frame; the frame is now "unknown", so that MNE-Python aligns the montage by its landmarks, which also changes plots without ``sphere="eeglab"``, by `Stefan Appelhoff`_
 
 2.1.2 (2024-12-11)
 ------------------

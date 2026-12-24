@@ -263,6 +263,7 @@ def get_elec_coords(
         This is done because the anatomical landmarks are needed to "fit" the
         coordinates to the mne system, and because ``mne.channels.DigMontage``objects
         always contain 3D values. If ``True``, a recent version of ``mne`` is required.
+        The coordinate frame of the montage depends on `equator`, see Notes.
         Defaults to ``False``, returning `coords` as a ``pandas.DataFrame`` object.
     equator : "Nz-T10-Iz-T9" | "Fpz-T8-Oz-T7"
         Control which contour line of electrodes should be at the equator of
@@ -334,6 +335,14 @@ def get_elec_coords(
 
     The units of the coordinate system are arbitrary, because all coordinates
     are computed on a unit sphere (that is, a sphere with radius 1).
+
+    If `as_mne_montage` is ``True``, the coordinates are in meters, on a sphere
+    with a radius of 95 mm. In the "head" coordinate frame of MNE-Python, the
+    landmarks lie at ``z = 0``. This is the case for ``"Nz-T10-Iz-T9"``, so that
+    montage is in the "head" frame. For ``"Fpz-T8-Oz-T7"``, the landmarks lie
+    36.4 mm lower, and the coordinate frame of the montage is "unknown".
+    MNE-Python then aligns the positions by the landmarks when the montage is
+    set (for example with ``raw.set_montage``), which moves them up by 36.4 mm.
 
     For the cEEGrid array (``system="ceegrid"``), idealized coordinates are
     derived from the BESA spherical coordinates in Martin Bleichner's
@@ -583,8 +592,11 @@ def get_elec_coords(
         LPA = landmark_pos["LPA"] * mne.defaults.HEAD_SIZE_DEFAULT
         RPA = landmark_pos["RPA"] * mne.defaults.HEAD_SIZE_DEFAULT
 
+        # the landmarks are at z = 0, as the "head" frame requires, only if they
+        # are on the equator; mne aligns montages in the "unknown" frame
+        coord_frame = "head" if equator == "Nz-T10-Iz-T9" else "unknown"
         coords = mne.channels.make_dig_montage(
-            ch_pos=ch_pos, nasion=NAS, lpa=LPA, rpa=RPA, coord_frame="head"
+            ch_pos=ch_pos, nasion=NAS, lpa=LPA, rpa=RPA, coord_frame=coord_frame
         )
 
         # return early
