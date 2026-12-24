@@ -344,6 +344,9 @@ def get_elec_coords(
     36.4 mm lower, and the coordinate frame of the montage is "unknown".
     MNE-Python then aligns the positions by the landmarks when the montage is
     set (for example with ``raw.set_montage``), which moves them up by 36.4 mm.
+    To use the montage itself in the "head" frame, for example to transform it to
+    another frame or to combine it with a montage in the "head" frame, convert it
+    with ``mne.channels.transform_to_head(montage)``.
 
     For the cEEGrid array (``system="ceegrid"``), idealized coordinates are
     derived from the BESA spherical coordinates in Martin Bleichner's
