@@ -178,9 +178,9 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
     dim = "3d" if "z" in coords.columns else "2d"
 
     # update kwargs
-    scatter_settings = dict()
+    scatter_settings = dict(zorder=2.5) if dim == "2d" else dict()
     scatter_settings.update(scatter_kwargs)
-    text_settings = dict(fontsize=6)
+    text_settings = dict() if "size" in text_kwargs else dict(fontsize=6)
     text_settings.update(text_kwargs)
 
     if dim == "2d":
@@ -191,7 +191,7 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
                 max_extent = max_coord * 1.15
                 ax.set_xlim([-max_extent, max_extent])
                 ax.set_ylim([-max_extent, max_extent])
-        ax.scatter(coords["x"], coords["y"], zorder=2.5, **scatter_settings)
+        ax.scatter(coords["x"], coords["y"], **scatter_settings)
         for _, row in coords.iterrows():
             ax.text(row["x"], row["y"], row["label"], **text_settings)
 

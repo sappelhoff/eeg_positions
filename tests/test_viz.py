@@ -42,3 +42,21 @@ def test_plot_coords():
     fig, ax = plot_coords(coords_ceegrid_2d)
     # Check that 2D limits expand to fit sub-equatorial cEEGrid electrodes
     assert ax.get_xlim()[1] > 1.4
+
+
+@pytest.mark.parametrize("dim", ["2d", "3d"])
+def test_plot_coords_overrides_defaults(dim):
+    """Test that keyword arguments take precedence over the default settings."""
+    coords = get_elec_coords(elec_names=["Cz", "Fz"], dim=dim)
+
+    _, ax = plot_coords(coords, scatter_kwargs={"zorder": 10}, text_kwargs={"size": 9})
+    assert ax.collections[-1].get_zorder() == 10
+    assert [text.get_fontsize() for text in ax.texts] == [9, 9]
+
+    _, ax = plot_coords(coords, text_kwargs={"fontsize": 9})
+    assert [text.get_fontsize() for text in ax.texts] == [9, 9]
+
+    _, ax = plot_coords(coords)
+    assert [text.get_fontsize() for text in ax.texts] == [6, 6]
+    if dim == "2d":
+        assert ax.collections[-1].get_zorder() == 2.5
