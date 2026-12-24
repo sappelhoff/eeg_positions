@@ -8,23 +8,29 @@
 
 # eeg_positions
 
-Compute and plot standard EEG electrode positions on a spherical head model.
-
-Check out the [**Documentation**](https://eeg-positions.readthedocs.io/en/latest/) for more details.
+Compute and plot standard EEG electrode positions on a spherical head model:
+the 10-20, 10-10, and 10-05 systems, and the around-the-ear cEEGrid array.
 
 ## Quickstart
 
-There are two common ways to use this repository:
+```python
+from eeg_positions import get_elec_coords
 
-1. Go to the `data/` directory and download the EEG electrode position files you need
-   (see the corresponding [README](https://github.com/sappelhoff/eeg_positions/tree/main/data)).
+coords = get_elec_coords(system="1020", dim="3d")  # pandas DataFrame
+montage = get_elec_coords(as_mne_montage=True)  # MNE-Python montage, 10-05 system
+```
 
-1. Use `eeg_positions` as a Python package (install instructions below),
-   and then obtain the EEG electrode positions through the `get_elec_coords` function.
-   Check out the [examples](https://eeg-positions.readthedocs.io/en/latest/auto_examples/index.html)
-   and [API documentation](https://eeg-positions.readthedocs.io/en/latest/api.html) for more details.
+The [documentation](https://eeg-positions.readthedocs.io/en/latest/) explains which
+equator to choose and has
+[examples](https://eeg-positions.readthedocs.io/en/latest/auto_examples/index.html)
+and the [API](https://eeg-positions.readthedocs.io/en/latest/api.html).
 
-> **Note on MNE-Python integration:** The idealized spherical montages computed by this package (`spherical_1005`, `spherical_1010`, and `spherical_1020`) are shipped directly in [MNE-Python](https://mne.tools) via `mne.channels.make_standard_montage` (added in [mne-tools/mne-python#13903](https://github.com/mne-tools/mne-python/pull/13903)).
+You can also download the positions as files from the
+[`data/`](https://github.com/sappelhoff/eeg_positions/tree/main/data) directory.
+
+MNE-Python also ships the montages `spherical_1005`, `spherical_1010` (both without
+`Nz`), and `spherical_1020` computed with this package, see
+`mne.channels.make_standard_montage`.
 
 ## Installation
 
