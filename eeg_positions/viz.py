@@ -253,7 +253,8 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
         fig, ax = _plot_spherical_head()
 
         if not coords.empty:
-            ax.scatter3D(coords["x"], coords["y"], coords["z"], **scatter_settings)
+            xyz = coords[["x", "y", "z"]].astype(float).to_numpy().T
+            ax.scatter3D(*xyz, **scatter_settings)
         for _, row in coords.iterrows():
             ax.text(row["x"], row["y"], row["z"], row["label"], **text_settings)
 
