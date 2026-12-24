@@ -485,9 +485,9 @@ def get_elec_coords(
     if sort:
         names = sorted(names)
 
-    x, y, z = np.array([positions[name] for name in names]).T
-    df_selection = pd.DataFrame({"label": names, "x": x, "y": y, "z": z})
-    landmark_pos = {label: np.array(positions[label]) for label in LANDMARKS}
+    xyz = np.array([positions[name] for name in names])
+    x, y, z = xyz.T
+    coords = pd.DataFrame({"label": names, "x": x, "y": y, "z": z})
 
     # return as mne DigMontage object (or not)
     # ----------------------------------------
@@ -500,51 +500,35 @@ def get_elec_coords(
                 "if `as_mne_montage` is True, you must have mne installed."
             )
 
-        # now convert to DigMontage
-        # NOTE: set to MNE default head size radius (in meters)
-        ch_pos_from_df = df_selection.set_index("label").to_dict("index")
-        ch_pos = {}
-        for key, val in ch_pos_from_df.items():
-            if key in ["NAS", "LPA", "RPA"]:
-                # landmarks are not electrode positions
-                continue
-
-            ch_pos[key] = (
-                np.asarray(list(val.values())) * mne.defaults.HEAD_SIZE_DEFAULT
-            )
-
-        NAS = landmark_pos["NAS"] * mne.defaults.HEAD_SIZE_DEFAULT
-        LPA = landmark_pos["LPA"] * mne.defaults.HEAD_SIZE_DEFAULT
-        RPA = landmark_pos["RPA"] * mne.defaults.HEAD_SIZE_DEFAULT
+        # scale to the MNE default head size radius (in meters)
+        radius = mne.defaults.HEAD_SIZE_DEFAULT
+        ch_pos = {
+            name: position * radius
+            for name, position in zip(coords["label"], xyz)
+            if name not in LANDMARKS
+        }
+        nasion, lpa, rpa = (
+            np.array(positions[landmark]) * radius for landmark in ("NAS", "LPA", "RPA")
+        )
 
         # the landmarks are at z = 0, as the "head" frame requires, only if they
         # are on the equator; mne aligns montages in the "unknown" frame
         coord_frame = "head" if equator == "Nz-T10-Iz-T9" else "unknown"
-        coords = mne.channels.make_dig_montage(
-            ch_pos=ch_pos, nasion=NAS, lpa=LPA, rpa=RPA, coord_frame=coord_frame
+        return mne.channels.make_dig_montage(
+            ch_pos=ch_pos, nasion=nasion, lpa=lpa, rpa=rpa, coord_frame=coord_frame
         )
-
-        # return early
-        return coords
-
-    # drop landmarks (or not)
-    # -----------------------
-    if drop_landmarks:
-        df_selection = df_selection[~df_selection["label"].isin(["NAS", "LPA", "RPA"])]
 
     # project to 2d (or not)
     # ----------------------
     if dim == "2d":
-        xs, ys = _stereographic_projection(
-            df_selection["x"].to_numpy(),
-            df_selection["y"].to_numpy(),
-            df_selection["z"].to_numpy(),
-        )
-        df_selection = df_selection.loc[:, ["label", "x", "y"]]
-        df_selection.loc[:, "x"] = xs
-        df_selection.loc[:, "y"] = ys
+        coords["x"], coords["y"] = _stereographic_projection(x, y, z)
+        coords = coords.drop(columns="z")
 
-    coords = df_selection.reset_index(drop=True)
+    # drop landmarks (or not)
+    # -----------------------
+    if drop_landmarks:
+        coords = coords[~coords["label"].isin(LANDMARKS)].reset_index(drop=True)
+
     return coords
 
 
