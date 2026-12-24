@@ -41,7 +41,7 @@ from eeg_positions.config import CONTOUR_ORDER_Nz_EQUATOR
 # --------------------------
 #
 # We need the head surface and four landmarks: the nasion (Nz), the left and right
-# preauricular points (T9 and T10), and the inion (Iz).
+# preauricular points (LPA and RPA), and the inion (Iz).
 #
 # MNE-Python provides the surface and the first three landmarks. Both are in the
 # "MRI" coordinate frame of ``fsaverage``. We convert them from meters to millimeters.
@@ -65,7 +65,6 @@ print("fiducials:", fiducials[0]["coord_frame"])
 # their Table 1. ``fsaverage`` is aligned to an older version of MNI space (MNI305), but
 # at this point the two versions differ by only about 3 mm. That covers the alignment
 # only: the two heads also differ in shape, as the distance to the surface below shows.
-# We come back to this choice later.
 inion = np.array([0.0, -114.0, -30.0])
 
 
@@ -80,8 +79,8 @@ def move_to_surface(point):
 
 landmarks = {
     "Nz": move_to_surface(nasion),
-    "T9": move_to_surface(lpa),
-    "T10": move_to_surface(rpa),
+    "LPA": move_to_surface(lpa),
+    "RPA": move_to_surface(rpa),
     "Iz": move_to_surface(inion),
 }
 
@@ -139,10 +138,10 @@ def points_at_fractions(curve, fractions):
 # Finding Cz
 # ----------
 #
-# Cz lies halfway between Nz and Iz, and also halfway between T9 and T10. But we need
+# Cz lies halfway between Nz and Iz, and also halfway between LPA and RPA. But we need
 # Cz to define the planes for these two contours. So we start with a guess, move it to
-# the middle of the first contour, then to the middle of the second contour, and repeat
-# this until it stops moving.
+# the middle of the first contour, then of the second contour, and repeat this until it
+# stops moving.
 
 
 def find_cz(landmarks, guess):
@@ -150,7 +149,7 @@ def find_cz(landmarks, guess):
     cz, moves = guess, [np.inf]
     while moves[-1] > 0.001:
         previous = cz
-        for start, end in [("Nz", "Iz"), ("T9", "T10")]:
+        for start, end in [("Nz", "Iz"), ("LPA", "RPA")]:
             contour = np.vstack(cut_head(landmarks[start], cz, landmarks[end]))
             cz = points_at_fractions(contour, [0.5])[0]
         moves.append(np.linalg.norm(cz - previous))
@@ -158,9 +157,8 @@ def find_cz(landmarks, guess):
 
 
 # %%
-# This takes only a few rounds, and the result does not depend on the guess. We try the
-# highest point of the head, and points that are clearly too far to the front, back,
-# and left:
+# This takes only a few rounds. The result is the same whether we start at the highest
+# point of the head, or clearly too far to the front, back, or left:
 highest = head.points[np.argmax(head.points[:, 2])]
 for shift in [(0, 0, 0), (0, 60, 0), (0, -60, 0), (-60, 0, 0)]:
     guess = move_to_surface(highest + shift)
@@ -171,36 +169,55 @@ for shift in [(0, 0, 0), (0, 60, 0), (0, -60, 0), (-60, 0, 0)]:
 # Placing all electrodes
 # ----------------------
 #
-# From here on, we follow the same list of contours as :func:`get_elec_coords`. Each
-# contour starts, passes its middle, and ends at a position that we already know.
+# From here on, we follow the same list of contours as :func:`get_elec_coords`. The
+# start, middle, and end of each contour define its plane.
 #
-# On a sphere, the middle electrode of a contour is exactly halfway. On a head, it is
-# generally not: the way from Nz to T9 is longer than the way from T9 to Iz.
-# So we divide the two parts of each contour separately. The electrodes are then
-# equally spaced within each part, and T9 and T10 stay at the preauricular points.
+# On a sphere, the middle is exactly halfway, so T9 and T10 are at LPA and RPA. On a
+# head, it is generally not: along the contour, LPA is 162 mm away from Nz, but only
+# 138 mm from Iz. We use two rules:
+#
+# - **From front to back** along the side of the head, we divide the whole contour into
+#   equal steps. `Oostenveld & Praamstra (2001)
+#   <https://doi.org/10.1016/S1388-2457(00)00527-7>`_ describe this for the rows from Nz
+#   to Iz and from Fpz to Oz: T7 and T8 "should be halfway between Fpz and Oz, along the
+#   horizontal line". For the row in between (NFpz to OIz), the same rule is our choice.
+# - **From left to right**, we divide each half separately, so that the contour passes
+#   through the electrode on the midline.
+#
+# So T9 and T10 are *not* at the preauricular points, which only define Cz and the plane
+# of the lowest row. Likewise, T7, T8, T9h, and T10h first get a position on the contour
+# from T9 over Cz to T10. It defines the plane of their row, and the equal steps along
+# the row then replace it.
 
 
 def place_electrodes(landmarks):
     """Return the positions of all electrodes in the 10-05 system."""
     cz, _ = find_cz(landmarks, guess=highest)
-    positions = {**landmarks, "Cz": cz}
+    nz, lpa, rpa, iz = (landmarks[name] for name in ["Nz", "LPA", "RPA", "Iz"])
+    positions = {"Nz": nz, "T9": lpa, "T10": rpa, "Iz": iz, "Cz": cz}
     for contour in CONTOUR_ORDER_Nz_EQUATOR:
         middle = len(contour) // 2
-        curves = cut_head(*(positions[contour[i]] for i in (0, middle, -1)))
-        for names, curve in zip([contour[:middle], contour[middle:]], curves):
-            fractions = np.arange(len(names)) / middle
-            for name, xyz in zip(names, points_at_fractions(curve, fractions)):
-                positions.setdefault(name, xyz)
+        half1, half2 = cut_head(*(positions[contour[i]] for i in (0, middle, -1)))
+        if contour[middle].startswith("T"):  # from front to back, along the side
+            parts = [(contour, np.vstack([half1, half2]))]
+        else:
+            parts = [(contour[: middle + 1], half1), (contour[middle:], half2)]
+        for names, curve in parts:
+            fractions = np.linspace(0, 1, len(names))
+            positions.update(zip(names, points_at_fractions(curve, fractions)))
     return positions
 
 
 positions = place_electrodes(landmarks)
 print(f"{len(positions)} positions")
+for name, ear in [("T9", "LPA"), ("T10", "RPA")]:
+    distance = np.linalg.norm(positions[name] - landmarks[ear])
+    print(f"{name} is {distance:.1f} mm away from {ear}")
 
 # %%
-# Let's look at three of the contours from the front left: the midline from Nz to Iz
-# (blue), the midline from T9 to T10 (orange), and the contour from Fpz over T7 to Oz
-# (green).
+# Let's look at some contours from the front left: from Nz over Cz to Iz (blue), from T9
+# over Cz to T10 (orange), from Fpz over T7 to Oz (green), and from Nz over T9 to Iz
+# (pink). The black ball is the preauricular point, which is behind T9.
 
 # an interactive window would block the build of the documentation
 off_screen = pv.BUILDING_GALLERY or None
@@ -211,10 +228,9 @@ def add_head(plotter):
     plotter.add_mesh(head, color="#dcd3cb", smooth_shading=True, specular=0.1)
 
 
-def add_electrodes(plotter, names, color, size):
-    """Draw electrodes as balls that are centered on the surface."""
-    xyz = np.array([positions[name] for name in names])
-    balls = pv.PolyData(xyz).glyph(
+def add_balls(plotter, points, color, size):
+    """Draw balls that are centered on the surface."""
+    balls = pv.PolyData(np.array(points)).glyph(
         geom=pv.Sphere(radius=size), scale=False, orient=False
     )
     plotter.add_mesh(balls, color=color, smooth_shading=True)
@@ -230,6 +246,7 @@ contours = {
     ("Nz", "Cz", "Iz"): "#0072B2",
     ("T9", "Cz", "T10"): "#D55E00",
     ("Fpz", "T7", "Oz"): "#009E73",
+    ("Nz", "T9", "Iz"): "#CC79A7",
 }
 
 plotter = pv.Plotter(window_size=(800, 700), off_screen=off_screen)
@@ -239,11 +256,13 @@ for ends, color in contours.items():
     plotter.add_mesh(pv.MultipleLines(curve).tube(radius=0.8), color=color)
     for contour in CONTOUR_ORDER_Nz_EQUATOR:
         if (contour[0], contour[len(contour) // 2], contour[-1]) == ends:
-            add_electrodes(plotter, contour, color, size=2.2)
+            add_balls(plotter, [positions[name] for name in contour], color, size=2.2)
+add_balls(plotter, [landmarks["LPA"]], "black", size=2.8)
 # the labels are to the right of the electrodes, and moved up or down to avoid the lines
-label_heights = {"Nz": -3, "Fpz": 5, "Cz": 8, "T7": 8, "T9": -3}
+label_heights = {"Nz": -3, "Fpz": 5, "Cz": 8, "T7": 8, "T9": -12, "LPA": 11}
+points = positions | landmarks
 plotter.add_point_labels(
-    [positions[name] + (-4, -4, height) for name, height in label_heights.items()],
+    [points[name] + (-4, -4, height) for name, height in label_heights.items()],
     list(label_heights),
     font_size=22,
     text_color="black",
@@ -260,7 +279,7 @@ plotter.show()
 
 # sphinx_gallery_thumbnail_number = 2
 system1020 = get_available_elec_names("1020")
-others = [name for name in positions if name not in system1020]
+others = [xyz for name, xyz in positions.items() if name not in system1020]
 
 plotter = pv.Plotter(
     shape=(1, 3), window_size=(1500, 600), border=False, off_screen=off_screen
@@ -273,8 +292,8 @@ views = [
 for column, (direction, up) in enumerate(views):
     plotter.subplot(0, column)
     add_head(plotter)
-    add_electrodes(plotter, others, "#56B4E9", size=1.6)
-    add_electrodes(plotter, system1020, "#1b2a49", size=3)
+    add_balls(plotter, others, "#56B4E9", size=1.6)
+    add_balls(plotter, [positions[name] for name in system1020], "#1b2a49", size=3)
     look_from(plotter, direction, up)
 plotter.show()
 
@@ -283,15 +302,11 @@ plotter.show()
 # -------------------------------
 #
 # The inion is hard to find, both on a real head and in a scan, and sources disagree.
-# For example, Jurcak et al. (2007) marked it on the scans of 17 people, and in their
-# Figure 2 the average is about 8 mm higher than the inion that we used.
-#
-# The ``fsaverage_1005`` montage in MNE-Python, which was also computed on the
-# ``fsaverage`` head, has its inion further down. That one is not an anatomical
-# landmark: it was
-# `constructed <https://gist.github.com/larsoner/5af20934521278927c8a3056df2bcb69>`_ by
-# mirroring the nasion to the back of the head. This puts all four landmarks close to
-# one plane, as on a sphere.
+# Jurcak et al. (2007) marked it on the scans of 17 people, and in their Figure 2 the
+# average is about 8 mm higher than the inion that we used. In the ``fsaverage_1005``
+# montage of MNE-Python, it is further down. That one is not an anatomical landmark: it
+# was `constructed <https://gist.github.com/larsoner/5af20934521278927c8a3056df2bcb69>`_
+# by mirroring the nasion to the back of the head.
 #
 # Let's repeat the computation with the inion from MNE-Python. This montage does not
 # state its coordinate frame, so we first check that its electrodes are on our surface.
@@ -320,8 +335,8 @@ print_distances(positions, other_positions)
 
 # %%
 # The two inions are 9 mm apart. This moves the electrodes at the back of the head by
-# almost as much, and the change gets smaller towards the front. We can see this along
-# the midline, looking at the head from the side (the front is on the right).
+# almost as much, and those further to the front by less. Here is the midline, seen from
+# the side (the front is on the right).
 midline = CONTOUR_ORDER_Nz_EQUATOR[0]
 outline = head.slice(normal="x", origin=(0, 0, 0)).strip(join=True)
 
@@ -344,30 +359,14 @@ plt.show()
 # Comparison with MNE-Python
 # --------------------------
 #
-# With the same inion, our positions should be close to those of the ``fsaverage_1005``
-# montage.
+# Here we use the positions that we computed with the inion from MNE-Python. Otherwise,
+# we would mostly see the effect of the inion.
 print_distances(other_positions, positions_mne)
 
 # %%
-# Most of them are, but T9, T10, and their neighbors are up to 12 mm away. This is not
-# because of different ear landmarks, which agree to within 0.5 mm. The reason is that
-# the electrodes T9 and T10 of ``fsaverage_1005`` are not at the ear landmarks, but
-# halfway along the contours from Nz to Iz:
-for name, ear in [("T9", "lpa"), ("T10", "rpa")]:
-    contour = np.vstack(cut_head(*(other_landmarks[key] for key in ["Nz", name, "Iz"])))
-    halfway = points_at_fractions(contour, [0.5])[0]
-    for label, xyz in [
-        ("our ear landmark", other_landmarks[name]),
-        ("the MNE-Python ear landmark", montage_mne[ear] * 1000),
-        ("halfway from Nz to Iz", halfway),
-    ]:
-        distance = np.linalg.norm(positions_mne[name] - xyz)
-        print(f"{name} of fsaverage_1005 to {label}: {distance:.1f} mm")
-
-# %%
-# On the sphere of :mod:`eeg_positions` there is no such difference, because the
-# preauricular points are exactly halfway. On a head you have to choose. Jurcak et al.
-# (2007) discuss the same choice for T7 and T8.
+# Half of the electrodes agree to within 0.3 mm. The largest distances are at and around
+# Cz, which is not exactly halfway from Nz to Iz in ``fsaverage_1005``.
 #
-# So "10-05 positions" on a realistic head are only fully defined together with the
-# landmarks and the rules that were used to compute them.
+# T9 and T10 agree as well, although they are 11 to 12 mm away from the preauricular
+# points. So "10-05 positions" on a realistic head are only fully defined together with
+# the landmarks and the rules that were used to compute them.
