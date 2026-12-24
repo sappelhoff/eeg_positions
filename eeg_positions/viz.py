@@ -163,7 +163,7 @@ def _get_radius_inner_circle(coords):
         electrode shows where the contour is, ``RADIUS_INNER_CONTOUR``.
 
     """
-    radii = np.hypot(coords["x"], coords["y"])
+    radii = np.hypot(coords["x"].astype(float), coords["y"].astype(float))
     fpz_contour = horizontal_Fpz_T8_Oz + horizontal_Fpz_T7_Oz
     fpz_radii = radii[coords["label"].isin(fpz_contour)].dropna()
     if len(fpz_radii) > 0:

@@ -150,6 +150,15 @@ def test_plot_coords_inner_circle_other_projection():
     np.testing.assert_allclose(radii, [72 / 90, 1], atol=1e-3)
 
 
+def test_plot_coords_object_dtype():
+    """Test that 2D coordinates of object dtype, as after transposing, are plotted."""
+    coords = get_elec_coords(system="1020").T.T
+    assert coords["x"].dtype == object
+    np.testing.assert_allclose(
+        _get_circle_radii(coords), [RADIUS_INNER_CONTOUR, 1], atol=1e-3
+    )
+
+
 @pytest.mark.parametrize(
     "labels, x, y, expected",
     [
