@@ -606,7 +606,7 @@ def get_elec_coords(
     return coords
 
 
-def _produce_files_and_do_x(x="save"):
+def _produce_files_and_do_x(x="save", folder=None):
     """Produce electrode positions and save them.
 
     Parameters
@@ -614,6 +614,9 @@ def _produce_files_and_do_x(x="save"):
     x : str
         What to do after producing each file. Can be "save", or "compare" to
         compare the produced file to a previously saved file.
+    folder : str | pathlib.Path | None
+        Where to save the files, or where to find the previously saved files.
+        Defaults to ``None``, using the ``data`` folder of the repository.
 
     Notes
     -----
@@ -626,7 +629,8 @@ def _produce_files_and_do_x(x="save"):
     # which decimal precision to use for saving the data
     precision = 4
 
-    fpath = Path(__file__).resolve().parent / ".." / "data"
+    if folder is None:
+        folder = Path(__file__).resolve().parent / ".." / "data"
     # For each equator for each system for both 2D and 3D
     for equator in ACCEPTED_EQUATORS:
         for system in ["1020", "1010", "1005", "ceegrid"]:
@@ -641,7 +645,7 @@ def _produce_files_and_do_x(x="save"):
                     sort=True,
                 )
 
-                fname = fpath / f"{equator}" / f"standard_{system}_{dim}.tsv"
+                fname = Path(folder) / f"{equator}" / f"standard_{system}_{dim}.tsv"
 
                 if x == "save":
                     Path(fname).parent.mkdir(parents=True, exist_ok=True)
@@ -660,4 +664,5 @@ def _produce_files_and_do_x(x="save"):
                     data_read = coords_read[cols]
                     data_produced = coords[cols].round(precision)
 
+                    np.testing.assert_array_equal(coords_read["label"], coords["label"])
                     np.testing.assert_allclose(data_read, data_produced)

@@ -2,6 +2,7 @@
 
 import itertools
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -301,4 +302,30 @@ def test_get_available_elec_names_returns_copy(system):
 def test_produce_files_and_do_x():
     """Test the data that we ship is as expected."""
     _produce_files_and_do_x(x="compare")
-    _produce_files_and_do_x(x="save")
+
+
+def test_produce_files_and_do_x_save(tmp_path):
+    """Test that saving reproduces the data that we ship."""
+    _produce_files_and_do_x(x="save", folder=tmp_path)
+
+    shipped = Path(__file__).parents[1] / "data"
+    fnames = {path.relative_to(tmp_path) for path in tmp_path.rglob("*.tsv")}
+    assert fnames == {path.relative_to(shipped) for path in shipped.rglob("*.tsv")}
+    for fname in fnames:
+        # the sign of a zero can depend on the platform
+        saved, expected = (
+            (folder / fname).read_bytes().replace(b"-0.0000", b"0.0000")
+            for folder in (tmp_path, shipped)
+        )
+        assert saved == expected, fname
+
+
+def test_produce_files_and_do_x_compares_labels(tmp_path):
+    """Test that a wrong electrode name in a saved file is found."""
+    _produce_files_and_do_x(x="save", folder=tmp_path)
+    fname = tmp_path / "Nz-T10-Iz-T9" / "standard_1005_3D.tsv"
+    content = fname.read_text()
+    assert content.count("PPO5h") == 1
+    fname.write_text(content.replace("PPO5h", "PPO5x"))
+    with pytest.raises(AssertionError, match="Arrays are not equal"):
+        _produce_files_and_do_x(x="compare", folder=tmp_path)
