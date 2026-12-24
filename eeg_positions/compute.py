@@ -388,9 +388,6 @@ def get_elec_coords(
             "`elec_names` must not be empty. Use None to get all electrodes "
             "of `system`."
         )
-    else:
-        elec_names = list(elec_names)
-    orig_elec_names = list(elec_names)
 
     available_elec_names = get_available_elec_names()
     bad_elec_names = set(elec_names) - set(available_elec_names)
@@ -417,45 +414,18 @@ def get_elec_coords(
         if not isinstance(val, (bool, np.bool_)):
             raise ValueError(f"`{name}` must be a boolean value, but found: {val}")
 
-    # handle aliases
-    # --------------
-    # get dict of aliases
+    # check that one position is not specified twice
     alias_mapping = get_alias_mapping()
-
-    # aliases that are in "alias+(x, y, z)" syntax are handled last (special treatment)
-    elec_names_special = []
-
-    # for position computation we rename all electrodes to the 10-05 namespace,
-    # then before returning, we use the `elec_names_replaced` dict to map the
-    # names back to what the users wants
-    elec_names_replaced = {}
-    elec_names_replaced_special = {}
+    used_aliases = []
     for name in elec_names:
-        # skip all elec_names that are not aliases: These are fine as they are
-        if name not in alias_mapping:
-            continue
-
-        # check that one position is not specified twice
-        alias = alias_mapping[name]
-        if alias in elec_names:
-            msg = (
-                f"You specified the same electrode position using two aliases: "
-                f"{name}, {alias}. Remove one of them from `elec_names`."
-            )
-            raise ValueError(msg)
-
-        # replace the elec_name with its alias
-        if "+(" not in alias:
-            # for simple cases we know that an alias is in the 10-05 namespace
-            elec_names[elec_names.index(name)] = alias
-            elec_names_replaced[alias] = name
-        else:
-            # however, some cases are specified using an "alias+(x, y, z)" format
-            # we compute these electrodes as the last positions (special treatment)
-            assert "+(" in alias
-            elec_names_special.append(alias)
-            alias_name, _ = alias.split("+")
-            elec_names_replaced_special[alias_name] = name
+        if name in alias_mapping:
+            alias = alias_mapping[name]
+            if alias in elec_names or alias in used_aliases:
+                raise ValueError(
+                    f"You specified the same electrode position using two aliases: "
+                    f"{name}, {alias}. Remove one of them from `elec_names`."
+                )
+            used_aliases.append(alias)
 
     # calculate positions
     # -------------------
@@ -497,57 +467,27 @@ def get_elec_coords(
 
     positions |= _compute_ceegrid_coords(equator)
 
-    df = pd.DataFrame.from_dict(positions, orient="index", columns=["x", "y", "z"])
-    df = df.reset_index(names="label")
+    for name in elec_names:
+        if name in alias_mapping:
+            # an alias can have an offset: "alias+(x, y, z)"
+            alias, _, offset = alias_mapping[name].partition("+")
+            positions[name] = positions[alias]
+            if offset:
+                positions[name] = np.add(positions[alias], ast.literal_eval(offset))
 
-    # if we need to return an mne montage, we need the actual coordinates
-    # as ndarrays
-    if as_mne_montage:
-        # based on our assumptions: Nz=NAS, T9=LPA, T10=RPA
-        landmark_pos = df.set_index("label").to_dict("index")
-        for label in ["NAS", "LPA", "RPA"]:
-            landmark_pos[label] = np.asarray(list(landmark_pos[label].values()))
-
-    # subselect electrodes
-    # --------------------
+    # select and order electrodes
+    # ---------------------------
     if len(elec_names) > 0:
-        selection = df.label.isin(elec_names)
-        df_selection = df.loc[selection, :].copy()
+        names = elec_names
     else:
-        selection = df.label.isin(system + LANDMARKS)
-        df_selection = df.loc[selection, :].copy()
-
-    # add special elec positions
-    pos_to_add = {}
-    for elec in elec_names_special:
-        name, modifier_str = elec.split("+")
-        modifier = np.array(ast.literal_eval(modifier_str))
-        original = df.loc[df["label"] == name, ["x", "y", "z"]].to_numpy()
-        x, y, z = np.squeeze(original + modifier)
-
-        for col, val in zip(["label", "x", "y", "z"], [name, x, y, z]):
-            pos_to_add[col] = pos_to_add.get(col, []) + [val]
-
-    # re-name aliases of special elec positions, then add
-    pos_to_add_df = pd.DataFrame.from_dict(pos_to_add)
-    if len(pos_to_add_df) > 0:
-        pos_to_add_df.loc[:, "label"] = pos_to_add_df["label"].replace(
-            to_replace=elec_names_replaced_special
-        )
-        df_selection = pd.concat([df_selection, pos_to_add_df], ignore_index=True)
-
-    # re-rename remaining aliases
-    df_selection.loc[:, "label"] = df_selection["label"].replace(
-        to_replace=elec_names_replaced
-    )
-
-    df_selection = df_selection.drop_duplicates(subset=["label"], keep="last")
+        selection = set(system + LANDMARKS)
+        names = [name for name in positions if name in selection]
     if sort:
-        df_selection = df_selection.sort_values(by="label")
-    elif len(orig_elec_names) > 0:
-        df_selection = (
-            df_selection.set_index("label").reindex(orig_elec_names).reset_index()
-        )
+        names = sorted(names)
+
+    x, y, z = np.array([positions[name] for name in names]).T
+    df_selection = pd.DataFrame({"label": names, "x": x, "y": y, "z": z})
+    landmark_pos = {label: np.array(positions[label]) for label in LANDMARKS}
 
     # return as mne DigMontage object (or not)
     # ----------------------------------------
