@@ -77,7 +77,7 @@ ax.set_axis_off()
 # difference between them comes from the projection:
 
 TITLES = {
-    "stereographic": "keeps shapes, enlarges areas",
+    "stereographic": "keeps small shapes, enlarges areas",
     "equidistant": "keeps distances from Cz",
     "equal-area": "keeps areas, stretches shapes",
     "orthographic": "keeps none of these: view from above",
@@ -119,7 +119,7 @@ for ax, (projection, title) in zip(axes.flat, TITLES.items()):
 # Which software uses which projection?
 # -------------------------------------
 # Names can mislead: the same projection has several names, and one name can stand for
-# two projections. The links lead to the code or the documentation.
+# two projections. The links lead to our sources.
 #
 # .. list-table::
 #    :header-rows: 1
@@ -143,9 +143,9 @@ for ax, (projection, title) in zip(axes.flat, TITLES.items()):
 #      - None in ``topoplot``
 #    * - FieldTrip
 #      - `"polar" <https://bugzilla.fieldtriptoolbox.org/bug/3023>`__. We found no
-#        formula in its documentation. An MNE-Python developer `described it
+#        formula in its documentation. An MNE-Python developer `wrote in 2015
 #        <https://github.com/mne-tools/mne-python/issues/2389#issuecomment-129406954>`__
-#        as equidistant in 2015.
+#        that FieldTrip uses the arc length from Cz, that is, equidistant.
 #      - `"orthographic" <https://www.fieldtriptoolbox.org/tutorial/plotting/layout/>`__,
 #        `"stereographic" <https://bugzilla.fieldtriptoolbox.org/bug/3023>`__, and
 #        possibly others
@@ -157,7 +157,7 @@ for ax, (projection, title) in zip(axes.flat, TITLES.items()):
 #    * - eegUtils (R)
 #      - `Equidistant <https://github.com/craddm/eegUtils/blob/2b2dbe123b1fabaac414aa0f62b8259194d40e5f/R/channel_management.R#L838-L843>`__,
 #        but named "stereographic"
-#      - None when reading channel locations
+#      - None for users
 #
 # What this means for your figures
 # --------------------------------
@@ -190,5 +190,5 @@ ax.legend(loc="upper center", bbox_to_anchor=(0.5, 0.02), ncols=2, frameon=False
 #
 # Choose the equidistant projection to match MNE-Python or EEGLAB, the equal-area
 # projection to compare the size of regions, and the stereographic projection to keep
-# shapes or to match our 2D positions. Name the projection in the figure caption, and
-# use the 3D positions for computations.
+# small shapes or to match our 2D positions. Name the projection in the figure caption,
+# and use the 3D positions for computations.
