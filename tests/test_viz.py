@@ -117,6 +117,12 @@ def test_plot_coords_3d_positions():
     np.testing.assert_allclose(texts, coords[["x", "y", "z"]])
 
 
+def test_plot_coords_empty_3d():
+    """Test that a 3D plot without electrodes can be drawn."""
+    fig, _ = plot_coords(pd.DataFrame(columns=["label", "x", "y", "z"]))
+    fig.canvas.draw()
+
+
 def _get_circle_radii(coords):
     """Get the radii of the circles that plot_coords draws in 2D."""
     fig, ax = plot_coords(coords)
