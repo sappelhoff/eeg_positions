@@ -341,6 +341,11 @@ def get_elec_coords(
     the other one, pass ``sphere="auto"``. See the
     :ref:`MNE-Python example <sphx_glr_auto_examples_use_mne.py>`.
 
+    For source modeling, the default sphere model of MNE-Python fits the
+    ``"Fpz-T8-Oz-T7"`` positions better, see the same example. But source modeling
+    with idealized positions on a sphere is not very meaningful with either equator.
+    Use measured positions or a template on a realistic head instead.
+
     For the cEEGrid array (``system="ceegrid"``), idealized coordinates are
     derived from the BESA spherical coordinates in Martin Bleichner's
     cEEGrid EEGLAB plugin (``elec_cEEGrid.elp``; [2]_). For the array itself, see
