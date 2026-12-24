@@ -205,7 +205,7 @@ def get_available_elec_names(system="all"):
     elec_names = elec_names.get(system.lower()) if isinstance(system, str) else None
     if elec_names is None:
         raise ValueError(f"Unknown input for `system`: {system}")
-    return elec_names
+    return list(elec_names)
 
 
 def get_elec_coords(

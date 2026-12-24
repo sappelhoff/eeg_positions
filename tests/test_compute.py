@@ -287,6 +287,17 @@ def test_get_available_elec_names():
         get_available_elec_names(["1020"])
 
 
+@pytest.mark.parametrize(
+    "system", ["1020", "1010", "1005", "landmarks", "ceegrid", "all"]
+)
+def test_get_available_elec_names_returns_copy(system):
+    """Test that changing the returned list does not change later results."""
+    elec_names = get_available_elec_names(system)
+    expected = tuple(elec_names)
+    elec_names.reverse()
+    assert tuple(get_available_elec_names(system)) == expected
+
+
 def test_produce_files_and_do_x():
     """Test the data that we ship is as expected."""
     _produce_files_and_do_x(x="compare")
