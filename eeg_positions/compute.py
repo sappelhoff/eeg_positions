@@ -19,7 +19,6 @@ from eeg_positions.config import (
 )
 from eeg_positions.utils import (
     _add_points_along_contour,
-    _append_ps_to_df,
     _stereographic_projection,
     find_point_at_fraction,
 )
@@ -147,7 +146,7 @@ def _compute_ceegrid_coords(equator):
 
     """
     shift = 22.0 if equator == "Nz-T10-Iz-T9" else 0.0
-    records = []
+    positions = {}
     for label, (phi_b, theta_b) in CEEGRID_SPHERICAL.items():
         if shift != 0.0:
             phi = phi_b + shift if phi_b < 0 else phi_b - shift
@@ -158,8 +157,8 @@ def _compute_ceegrid_coords(equator):
         z = np.cos(phi_rad)
         x = np.sin(phi_rad) * np.cos(theta_rad)
         y = np.sin(phi_rad) * np.sin(theta_rad)
-        records.append({"label": label, "x": x, "y": y, "z": z})
-    return pd.DataFrame(records)
+        positions[label] = (x, y, z)
+    return positions
 
 
 def get_available_elec_names(system="all"):
@@ -467,65 +466,39 @@ def get_elec_coords(
     left = (-1.0, 0.0, 0.0)
     top = (0.0, 0.0, 1.0)
 
-    d = {
-        "label": equator.split("-") + ["Cz"],
-        "x": [front[0], right[0], back[0], left[0], top[0]],
-        "y": [front[1], right[1], back[1], left[1], top[1]],
-        "z": [front[2], right[2], back[2], left[2], top[2]],
-    }
+    positions = dict(zip(equator.split("-") + ["Cz"], (front, right, back, left, top)))
 
-    df = pd.DataFrame.from_dict(d)
-
-    # check the order of contours to draw based on known locations
+    # each contour starts from points on the contours before it
     if equator == "Nz-T10-Iz-T9":
-        contour_order = CONTOUR_ORDER_Nz_EQUATOR
+        for contour in CONTOUR_ORDER_Nz_EQUATOR:
+            _add_points_along_contour(positions, contour)
     else:
         assert equator == "Fpz-T8-Oz-T7"
-        contour_order = CONTOUR_ORDER_Fpz_EQUATOR[:-5]
-        contour_order_late = CONTOUR_ORDER_Fpz_EQUATOR[-5:]
+        for contour in CONTOUR_ORDER_Fpz_EQUATOR[:-5]:
+            _add_points_along_contour(positions, contour)
 
-    # draw everything that we can draw
-    for contour in contour_order:
-        df = _add_points_along_contour(df, contour)
+        # extend the midlines below the equator, in steps of the same size as above
+        step = 1 / (len(CONTOUR_ORDER_Fpz_EQUATOR[0]) - 1)
+        for arc, labels in [
+            ((front, top, back), ("OIz", "Iz")),
+            ((back, top, front), ("NFpz", "Nz")),
+            ((left, top, right), ("T10h", "T10")),
+            ((right, top, left), ("T9h", "T9")),
+        ]:
+            for i, label in enumerate(labels, start=1):
+                positions[label] = find_point_at_fraction(*arc, frac=1 + i * step)
 
-    # for the Fpz equator, we need to compute some points "manually"
-    # before drawing final contours
-    if equator == "Fpz-T8-Oz-T7":
-        frac_modifier = 1 / (len(CONTOUR_ORDER_Fpz_EQUATOR[0]) - 1)
-        other_ps = {}
-        p_to_find = ["OIz", "Iz", "NFpz", "Nz", "T10h", "T10", "T9h", "T9"]
-        p_fracs = [1, 2, 1, 2, 1, 2, 1, 2]
-        p_arc = (
-            [(front, top, back)] * 2
-            + [(back, top, front)] * 2
-            + [(left, top, right)] * 2
-            + [(right, top, left)] * 2
-        )
+        for contour in CONTOUR_ORDER_Fpz_EQUATOR[-5:]:
+            _add_points_along_contour(positions, contour)
 
-        for label, frac, arc in zip(p_to_find, p_fracs, p_arc):
-            other_ps[label] = find_point_at_fraction(
-                *arc, frac=1 + (frac * frac_modifier)
-            )
-
-        # append to data frame
-        df = _append_ps_to_df(df, other_ps)
-
-        # draw final contours for Fpz equator
-        for contour in contour_order_late:
-            df = _add_points_along_contour(df, contour)
-
-    # get landmark coordinates
-    # ------------------------
     # based on our assumptions: Nz=NAS, T9=LPA, T10=RPA
-    tmp = df.loc[df["label"].isin(["Nz", "T9", "T10"]), :].copy()
-    tmp.loc[:, "label"] = tmp["label"].replace(
-        to_replace=dict(Nz="NAS", T9="LPA", T10="RPA")
-    )
-    df = pd.concat([df, tmp], ignore_index=True)
+    for landmark, label in [("NAS", "Nz"), ("RPA", "T10"), ("LPA", "T9")]:
+        positions[landmark] = positions[label]
 
-    # add ceegrid coordinates
-    ceegrid_df = _compute_ceegrid_coords(equator)
-    df = pd.concat([df, ceegrid_df], ignore_index=True)
+    positions |= _compute_ceegrid_coords(equator)
+
+    df = pd.DataFrame.from_dict(positions, orient="index", columns=["x", "y", "z"])
+    df = df.reset_index(names="label")
 
     # if we need to return an mne montage, we need the actual coordinates
     # as ndarrays
