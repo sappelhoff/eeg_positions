@@ -71,7 +71,7 @@ docs = [
   "sphinx_github_role",
   "eeg_positions[surface3d]"
 ]
-# only needed for examples/plot_on_surface.py
+# only needed for the examples that show a head in 3D
 surface3d = [
   "pyvistaqt",
   "ipyevents",
