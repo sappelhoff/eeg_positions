@@ -272,8 +272,10 @@ def get_elec_coords(
         and T10 correspond to the anatomical landmarks NAS, LPA, and RPA in
         our spherical head model (see Notes section).
         Thus, the anatomical landmarks lie on the equator,
-        and all electrodes are drawn inside a circule head shape
-        when projecting to 2D.
+        and all electrodes of the ``"1005"`` system are drawn inside or on
+        a circular head shape when projecting to 2D. This does not hold for
+        "A1", "A2", and the 10 of 20 cEEGrid electrodes below the equator,
+        which are drawn outside.
         The option to select ``"Fpz-T8-Oz-T7"`` is provided (but not recommended),
         because this contour line corresponds to where the head circumference
         would be measured for real humans. However, when selecting ``"Fpz-T8-Oz-T7"``
