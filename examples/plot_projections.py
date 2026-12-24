@@ -188,7 +188,11 @@ ax.legend(loc="upper center", bbox_to_anchor=(0.5, 0.02), ncols=2, frameon=False
 # Neither map is wrong. Figures from different tools can also differ because of the 3D
 # positions they start from, or the height at which they draw the head outline.
 #
-# Choose the equidistant projection to match MNE-Python or EEGLAB, the equal-area
-# projection to compare the size of regions, and the stereographic projection to keep
-# small shapes or to match our 2D positions. Name the projection in the figure caption,
-# and use the 3D positions for computations.
+# - To match MNE-Python, choose the equidistant projection.
+# - To match EEGLAB, also pass ``equator="Fpz-T8-Oz-T7"`` to :func:`get_elec_coords`:
+#   its template positions have these four electrodes close to the head outline. Small
+#   differences remain.
+# - To compare the size of regions, choose the equal-area projection.
+# - To keep small shapes, or to match our 2D positions, choose the stereographic one.
+#
+# Name the projection in the figure caption, and use the 3D positions for computations.
