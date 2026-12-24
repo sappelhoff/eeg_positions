@@ -24,6 +24,7 @@ Changelog
 - :func:`eeg_positions.plot_coords` draws the inner circle in 2D at the radius of the electrodes on the Fpz-T8-Oz-T7 contour, and leaves it out if that contour is the equator, where it did not match any electrodes, by `Stefan Appelhoff`_ (:github:`#61`)
 - :func:`eeg_positions.get_elec_coords` is more than ten times faster, by `Stefan Appelhoff`_ (:github:`#62`)
 - revise the documentation, including which equator and ``sphere`` to use with MNE-Python, and how the 2D projection differs from that of MNE-Python and EEGLAB, by `Stefan Appelhoff`_ (:github:`#63`)
+- the 10-10 system (``system="1010"``) now has all 85 electrodes of Fig. 1 in Oostenveld & Praamstra (2001) instead of 71: AF1 to AF6, PO1 to PO6, TP9, and TP10 are new, and no position changed, by `Stefan Appelhoff`_ (:github:`#64`)
 
 2.1.2 (2024-12-11)
 ------------------
