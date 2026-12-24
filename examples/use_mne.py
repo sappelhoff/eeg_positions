@@ -8,8 +8,8 @@ For more information, check out these MNE resources:
 - https://mne.tools/dev/auto_tutorials/intro/plot_40_sensor_locations.html
 
 MNE-Python also ships montages computed with ``eeg_positions``, so you may not need
-this package for them: ``"spherical_1005"``, ``"spherical_1010"`` (both without
-``Nz``), and ``"spherical_1020"`` (MNE-Python 1.13 or newer), see
+this package for them: ``"spherical_1005"`` (without ``Nz``), ``"spherical_1010"`` (70
+of the 85 electrodes), and ``"spherical_1020"`` (MNE-Python 1.13 or newer), see
 :func:`mne.channels.make_standard_montage`.
 
 .. currentmodule:: eeg_positions
