@@ -65,19 +65,22 @@ A sphere needs an equator, and the ``equator`` parameter offers two:
   head in 2D. When plotting such a montage with MNE-Python, pass ``sphere="auto"``,
   because the default sphere is 36 mm too low for it.
 
+The example :ref:`sphx_glr_auto_examples_plot_equators.py` shows both side by side.
+
 The recommendation is for plotting, which only needs a head outline. Source modeling
 also needs a head model, and the electrodes should lie on its surface. MNE-Python's
 default sphere model fits the ``"Fpz-T8-Oz-T7"`` positions better, see the
 :ref:`MNE-Python example <sphx_glr_auto_examples_use_mne.py>`. But a sphere is only a
 rough model of a head, so source modeling with either option is not very meaningful.
-Use measured positions or a template on a realistic head instead.
+Use measured positions or positions on a :ref:`realistic head
+<sphx_glr_auto_examples_plot_on_realistic_head.py>` instead.
 
 2D positions
 ============
 
-The 2D positions are a stereographic projection, which keeps small shapes but enlarges
-areas towards the edge of the head. MNE-Python and EEGLAB use an azimuthal equidistant
-projection, which places the same electrodes further out inside the head outline.
+The 2D positions are a stereographic projection. MNE-Python and EEGLAB use another one,
+which places the same electrodes further out inside the head outline. The example
+:ref:`sphx_glr_auto_examples_plot_projections.py` compares them.
 
 Coordinate system
 =================
@@ -99,7 +102,8 @@ these ``(x, y, z)`` positions on the unit sphere:
 - Inion = ``(0, -1, 0)``
 
 Starting from such known points, :func:`find_point_at_fraction` computes all other
-positions along the contour lines of the 10–20, 10–10, and 10–05 systems.
+positions along the contour lines of the 10–20, 10–10, and 10–05 systems. The example
+:ref:`sphx_glr_auto_examples_plot_computation.py` does this step by step.
 
 cEEGrid electrode positions
 ===========================

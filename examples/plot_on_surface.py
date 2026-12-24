@@ -8,6 +8,9 @@ like an actual head.
 The ``fsaverage`` standard brain template shipped with the Freesurfer
 package provides surfaces of the head, so we are going to use them below.
 
+Here, we fit positions from a sphere to the head. To compute the positions on the head
+itself, see :ref:`sphx_glr_auto_examples_plot_on_realistic_head.py`.
+
 For more information, check out these MNE resources:
 
 - https://mne.tools/dev/auto_examples/visualization/eeg_on_scalp.html

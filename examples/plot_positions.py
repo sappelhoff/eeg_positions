@@ -54,7 +54,7 @@ fig
 # %%
 # Often, we might have a list of electrode names that we would like to plot. For
 # example, let's assume we have the following 64 channel labels (based on the 10-05
-# system):
+# system, see also :ref:`sphx_glr_auto_examples_use_elec_names.py`):
 
 chans = """Fp1 AF7 AF3 F1 F3 F5 F7 Fp2 AF8 AF4 F2 F4 F6 F8 FT7 FC5 FC3
 FC1 C1 C3 C5 T7 TP7 CP5 CP3 CP1 FT8 FC6 FC4 FC2 C2 C4 C6 T8 TP8 CP6 CP4
