@@ -4,6 +4,7 @@ import matplotlib
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.colors import to_rgba
 
 from eeg_positions import get_elec_coords, plot_coords
 from eeg_positions.viz import _plot_2d_head, _plot_spherical_head
@@ -72,3 +73,36 @@ def test_plot_coords_overrides_defaults(dim):
     assert [text.get_fontsize() for text in ax.texts] == [6, 6]
     if dim == "2d":
         assert ax.collections[-1].get_zorder() == 2.5
+
+
+def test_plot_coords_3d_colors():
+    """Test the default color, and one color per electrode, in 3D."""
+    coords = get_elec_coords(elec_names=["Fz", "Cz", "Pz"], dim="3d")
+
+    # facecolors are only final after drawing
+    fig, ax = plot_coords(coords)
+    fig.canvas.draw()
+    facecolors = {tuple(color) for color in ax.collections[-1].get_facecolor()}
+    assert facecolors == {to_rgba("C0")}
+
+    colors = ["red", "lime", "blue"]
+    for key in ("color", "c"):
+        fig, ax = plot_coords(coords, scatter_kwargs={key: colors, "s": [10, 20, 30]})
+        fig.canvas.draw()
+        facecolors = {tuple(color) for color in ax.collections[-1].get_facecolor()}
+        assert facecolors == {to_rgba(color) for color in colors}
+
+    fig, ax = plot_coords(coords, scatter_kwargs={"color": "red"})
+    fig.canvas.draw()
+    facecolors = {tuple(color) for color in ax.collections[-1].get_facecolor()}
+    assert facecolors == {to_rgba("red")}
+
+
+def test_plot_coords_3d_positions():
+    """Test that markers are drawn at the given positions in 3D."""
+    coords = pd.DataFrame({"label": ["a", "b"], "x": [0, 1], "y": [1, 0], "z": [0, 0]})
+    _, ax = plot_coords(coords.iloc[:0])
+    assert len(ax.texts) == 0
+    _, ax = plot_coords(coords)
+    np.testing.assert_allclose(ax.collections[-1].get_offsets(), coords[["x", "y"]])
+    assert [text.get_text() for text in ax.texts] == ["a", "b"]

@@ -20,6 +20,7 @@ Changelog
 - raise the usual error message when a list is passed as ``system``, by `Stefan Appelhoff`_ (:github:`#59`)
 - fix the height of MNE-Python montages with ``equator="Fpz-T8-Oz-T7"``: MNE-Python placed all positions 36.4 mm too low, because the montage was declared to be in the "head" coordinate frame; the frame is now "unknown", so that MNE-Python aligns the montage by its landmarks, which also changes plots without ``sphere="eeglab"``, by `Stefan Appelhoff`_
 - raise an error in :func:`eeg_positions.get_elec_coords` for an empty ``elec_names`` (previously returned the whole ``system``), for repeated names (previously mostly dropped), and for a ``sort`` that is not a boolean, by `Stefan Appelhoff`_
+- :func:`eeg_positions.plot_coords` draws all electrodes in one color by default in 3D, without fading them by depth, and accepts one value per electrode (for example for ``color`` or ``s``) as in 2D, by `Stefan Appelhoff`_
 
 2.1.2 (2024-12-11)
 ------------------

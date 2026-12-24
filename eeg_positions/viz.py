@@ -154,6 +154,10 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
         Optional keyword arguments to be passed to the
         :meth:`matplotlib.axes.Axes.scatter`
         or its 3D variant, depending on the dimensions of `coords`.
+        To style electrodes individually, pass lists with one value per row of
+        `coords`, for example ``{"color": ["red", "blue"]}`` for two electrodes.
+        In 3D, ``depthshade`` defaults to ``False``, so that all electrodes are
+        equally opaque.
     text_kwargs : dict
         Optional keyword arguments to be passed to the
         :meth:`matplotlib.axes.Axes.text`.
@@ -178,7 +182,7 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
     dim = "3d" if "z" in coords.columns else "2d"
 
     # update kwargs
-    scatter_settings = dict(zorder=2.5) if dim == "2d" else dict()
+    scatter_settings = dict(zorder=2.5) if dim == "2d" else dict(depthshade=False)
     scatter_settings.update(scatter_kwargs)
     text_settings = dict() if "size" in text_kwargs else dict(fontsize=6)
     text_settings.update(text_kwargs)
@@ -199,8 +203,8 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
         assert dim == "3d"
         fig, ax = _plot_spherical_head()
 
+        ax.scatter3D(coords["x"], coords["y"], coords["z"], **scatter_settings)
         for _, row in coords.iterrows():
-            ax.scatter3D(row["x"], row["y"], row["z"], **scatter_settings)
             ax.text(row["x"], row["y"], row["z"], row["label"], **text_settings)
 
     return fig, ax
