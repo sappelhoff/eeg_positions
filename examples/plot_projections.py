@@ -8,8 +8,8 @@ Electrode positions on a head are three-dimensional, but figures are flat. A
 like a map of the Earth, a flat map of the head must distort something.
 
 This example compares four projections. It shows what each of them keeps, what that
-costs, and why a figure made with ``eeg_positions`` looks different from one made with
-MNE-Python or EEGLAB.
+costs, and how the projection contributes to the differences between figures made with
+``eeg_positions``, MNE-Python, and EEGLAB.
 
 :func:`eeg_positions.get_elec_coords` offers one of the four, the stereographic
 projection. The others take only a few lines of code, which are shown below.
@@ -157,15 +157,14 @@ coords = get_elec_coords(system="1020", drop_landmarks=True, dim="3d")
 coords = coords.set_index("label")
 
 
-def circle_on_sphere(x, y, z, size=np.deg2rad(8)):
+def circle_on_sphere(center, size=np.deg2rad(8)):
     """Return points on a circle around a position on the sphere."""
-    polar, azimuth = np.arctan2(np.hypot(x, y), z), np.arctan2(y, x)
-    down = [np.cos(polar) * np.cos(azimuth), np.cos(polar) * np.sin(azimuth)]
-    down = np.array([*down, -np.sin(polar)])
-    sideways = np.array([-np.sin(azimuth), np.cos(azimuth), 0])
-    turn = np.linspace(0, 2 * np.pi, 201)
-    rim = np.outer(down, np.cos(turn)) + np.outer(sideways, np.sin(turn))
-    return np.cos(size) * np.array([[x], [y], [z]]) + np.sin(size) * rim
+    sideways = np.cross(center, [0.3, 0.5, 0.8])  # any other direction works, too
+    sideways /= np.linalg.norm(sideways)
+    upwards = np.cross(center, sideways)
+    turn = np.linspace(0, 2 * np.pi, 201)[:, np.newaxis]
+    rim = np.cos(turn) * sideways + np.sin(turn) * upwards
+    return (np.cos(size) * center + np.sin(size) * rim).T
 
 
 def draw_head(ax):
@@ -180,8 +179,8 @@ def draw_head(ax):
 fig, axes = plt.subplots(2, 2, figsize=(9, 9.6), layout="constrained")
 for ax, name in zip(axes.flat, RADIUS):
     draw_head(ax)
-    for label, position in coords.iterrows():
-        ax.fill(*project(*circle_on_sphere(*position), name), color="#9ECAE1")
+    for label, position in zip(coords.index, coords.to_numpy()):
+        ax.fill(*project(*circle_on_sphere(position), name), color="#9ECAE1")
         ax.text(*project(*position, name), label, fontsize=9, ha="center", va="center")
     ax.set_title(name, fontsize=14)
 
@@ -193,7 +192,7 @@ for ax, name in zip(axes.flat, RADIUS):
 
 def measure(label, name):
     """Return the area, and the height divided by the width, of a projected circle."""
-    x, y = project(*circle_on_sphere(*coords.loc[label]), name)
+    x, y = project(*circle_on_sphere(coords.loc[label].to_numpy()), name)
     area = 0.5 * abs(np.sum(x[:-1] * y[1:] - x[1:] * y[:-1]))
     return area, np.ptp(y) / np.ptp(x)
 
@@ -213,23 +212,25 @@ table.T.round(2)
 # - **Stereographic** keeps shapes: every circle is still a circle. The price is size.
 #   The circle around T8 covers more than twice the area of the one around Cz. The
 #   projection is used by ``eeg_positions``.
-# - **Equidistant** keeps distances from Cz. It enlarges areas and stretches shapes
-#   around the head, but each of them only moderately. It is used by MNE-Python and
-#   EEGLAB.
+# - **Equidistant** keeps distances from Cz, but not those between other electrodes. It
+#   enlarges areas and stretches shapes around the head, but each of them only
+#   moderately. It is used by MNE-Python and EEGLAB.
 # - **Equal-area** keeps areas: every circle covers the same area. The price is shape.
 #   The circle around T8 is about one and a half times as high as it is wide.
-#   It is used by Brainstorm for its "2D sensor cap".
+#   It is used by recent versions of Brainstorm for the "2D sensor cap".
 # - **Orthographic** keeps neither shapes, nor areas, nor distances from Cz. It squeezes
 #   everything near the head outline.
 #
 # The same happens to the colors of a topographic map. A patch of activity over T8 looks
-# larger in a stereographic map than a patch of the same size over Cz.
+# larger in a stereographic map than a patch of the same size over Cz. MNE-Python and
+# EEGLAB also interpolate in the flat map, so the projection even affects the values
+# between the electrodes.
 #
 # Why do figures from other software look different?
 # --------------------------------------------------
 # With ``dim="2d"``, :func:`get_elec_coords` returns stereographic positions. We
-# compare them with equidistant positions, as drawn by MNE-Python and EEGLAB. Both start
-# from the same positions on the sphere.
+# compare them with equidistant positions, as in MNE-Python and EEGLAB. Here, both start
+# from the same positions on the sphere, and the head outline is the equator.
 
 coords_2d = get_elec_coords(system="1020", drop_landmarks=True, dim="2d")
 coords_2d = coords_2d.set_index("label")
@@ -254,7 +255,7 @@ ax.scatter(
     linewidth=2,
     marker="s",
     s=110,
-    label="equidistant (MNE-Python, EEGLAB)",
+    label="equidistant (as in MNE-Python, EEGLAB)",
     zorder=3,
 )
 for label in coords.index:
@@ -277,17 +278,22 @@ print(f"Largest shift: {shift.max():.2f} head radii, at {shift.idxmax()}")
 # %%
 # The equidistant map draws all of these electrodes further out, except for Cz.
 # Electrodes on the head outline, such as Nz, would be at the same place in both maps.
-# Neither map is wrong. The electrodes are at the same place on the head, and only the
-# way of drawing them differs.
+# Neither map is wrong: only the way of drawing the electrodes differs.
 #
-# Figures can differ for other reasons, too. For example, software may start from
-# other 3D positions, such as positions on a realistic head, or it may draw the head
-# outline at another height.
+# In practice, two other things can matter more than the projection:
+#
+# - **The height of the head outline.** With ``sphere="eeglab"``, MNE-Python draws it
+#   through Fpz, T8, Oz, and T7. T8 then has radius 1 instead of 0.8.
+# - **The 3D positions.** Software often starts from other positions than ours. In
+#   EEGLAB's file ``Standard-10-20-Cap19.ced``, for example, C4 is 46° away from Cz
+#   and not 36°, so its radius is 0.51 instead of 0.4.
 #
 # Below the equator
 # -----------------
-# With ``equator="Fpz-T8-Oz-T7"``, some electrodes lie below the equator of the sphere.
-# Here are the electrodes on the midline, from the nose to the back of the head:
+# So far, the equator ran through Nz, T10, Iz, and T9, which is the default. With
+# ``equator="Fpz-T8-Oz-T7"``, it runs through these electrodes instead. All other
+# electrodes except Cz move down with them, so their angles from Cz are larger, and Nz
+# and Iz are now below the equator. Here are the electrodes on the midline:
 
 names = ["Nz", "Fpz", "AFz", "Fz", "FCz", "Cz", "CPz", "Pz", "POz", "Oz", "Iz"]
 midline = get_elec_coords(elec_names=names, dim="3d", equator="Fpz-T8-Oz-T7")
@@ -322,8 +328,8 @@ for ax, name in zip(axes, ["stereographic", "orthographic"]):
 #
 # Which one to use?
 # -----------------
-# - **Equidistant**, if the figure should match one from MNE-Python or EEGLAB, or if
-#   distances from Cz matter.
+# - **Equidistant**, if distances from Cz matter, or if the figure should match one from
+#   MNE-Python or EEGLAB. A match also needs the same 3D positions and head outline.
 # - **Equal-area**, if readers will compare the size of regions.
 # - **Stereographic**, if shapes matter, or if the figure should match the 2D positions
 #   from ``eeg_positions``.
