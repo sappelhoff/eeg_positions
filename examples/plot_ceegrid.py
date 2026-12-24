@@ -8,10 +8,20 @@ to record unobtrusive ear-EEG (Debener et al., 2015; Bleichner & Debener, 2017).
 
 The idealized spherical electrode positions in ``eeg_positions`` are based on the
 BESA spherical coordinates from Martin Bleichner's cEEGrid EEGLAB plugin
-(``elec_cEEGrid.elp``; Bleichner & Debener, 2017). Coronal angles span 92° to 132°
-(midpoint 112°, matching the ear in the ``Fpz-T8-Oz-T7`` equator system) and are
-shifted by 22° for the default ``Nz-T10-Iz-T9`` equator to center the array
-symmetrically around the preauricular points (LPA and RPA at z = 0).
+(``elec_cEEGrid.elp``; Bleichner & Debener, 2017). There, the angles from the vertex
+span 92° to 132°, which matches the ear in the ``Fpz-T8-Oz-T7`` equator system. For the
+default ``Nz-T10-Iz-T9`` equator, they are reduced by 22° to center the array around
+the preauricular points (LPA and RPA at z = 0). This is a simplification: these points
+lie in front of the ear canals, whereas a real cEEGrid is placed around the ear.
+
+On each side, the positions form a C-shape around the ear (``L`` for left, ``R`` for
+right):
+
+- above, from front to back: 01, 02, 03, 04
+- behind: 04a, 04b
+- below, from back to front: 05, 06, 07, 08
+
+01 and 08 are the frontmost positions, 02 and 03 the highest, 06 and 07 the lowest.
 
 For more information, see:
 
@@ -47,11 +57,9 @@ fig
 # %%
 # Coordinates can also be projected to 2D.
 #
-# Note that stereographic projection from 3D to 2D inevitably brings geometric
-# distortion. Because the cEEGrid curves around the ear and its inferior electrodes
-# (L04b, L05–L08, R04b, R05–R08) sit below the equator, they flare outward beyond
-# the head shape in 2D. This is normal and expected for sub-equatorial positions.
-# For source modeling or anatomical analysis, the 3D coordinates should be used.
+# Any projection from 3D to 2D distorts. The lower electrodes of the cEEGrid
+# (L04b, L05–L08, R04b, R05–R08) sit below the equator, so they are drawn outside of
+# the head in 2D. For source modeling or anatomical analysis, use the 3D coordinates.
 
 coords_2d = get_elec_coords(elec_names=ch_names, dim="2d")
 fig, ax = plot_coords(coords_2d, text_kwargs=dict(fontsize=6, ha="left", va="bottom"))
@@ -70,6 +78,6 @@ fig.gca().view_init(azim=70, elev=15)
 # ------------------------------------
 # While some cEEGrid positions roughly correspond to 10-05 scalp electrodes
 # near the ear (e.g., ``ceegrid_L01`` ≈ ``FT9h``, ``ceegrid_L04`` ≈ ``TP9h``),
-# standard 10-05 montages do not have electrodes below the equator (such as
-# ``ceegrid_L06`` or ``ceegrid_L07``). Dedicated cEEGrid coordinates provide
-# the appropriate geometry around the ear.
+# others have no close counterpart: with the default equator, no 10-05 electrode lies
+# below the equator, and the nearest ones to ``ceegrid_L06`` and ``ceegrid_L07`` are
+# 20° away.

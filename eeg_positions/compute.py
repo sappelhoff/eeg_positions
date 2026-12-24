@@ -177,6 +177,11 @@ def get_available_elec_names(system="all"):
     elec_names : list of str
         The electrode names for which positions are available.
 
+    Raises
+    ------
+    ValueError
+        If `system` is not one of the options above.
+
     See Also
     --------
     get_alias_mapping
@@ -227,7 +232,8 @@ def get_elec_coords(
     ----------
     system : "1020" | "1010" | "1005" | "ceegrid"
         Specify the electrodes for which to return coordinates.
-        ``"1020"`` returns all electrodes of the 10-20 system, and so on.
+        ``"1020"`` returns all electrodes of the 10-20 system, and so on. "A1" and
+        "A2" are not among them; request them through `elec_names`.
         For an overview of the systems, see [1]_.
         Defaults to ``"1005"``.
         A more specific selection of electrodes to return can be done with
@@ -239,49 +245,44 @@ def get_elec_coords(
         All electrodes that are part of the ``"1005"`` system are available,
         and this includes by definition all electrodes of the
         ``"1010"`` and ``"1020"`` systems.
-        Additionally, several extra electrodes are made available.
+        Additionally, several extra electrodes are made available. The older names
+        "T3", "T4", "T5", and "T6" are not; use "T7", "T8", "P7", and "P8".
         Use :func:`get_available_elec_names` and
         :func:`get_alias_mapping` for more information.
         The list must not be empty, and must not contain a name more than once.
-        If ``None``, all electrode specified in `system` are returned.
+        If ``None``, all electrodes of `system` and the landmarks are returned.
         Defaults to ``None``.
     drop_landmarks : bool
-        If True, drop anatomical landmarks (NAS, LPA, RPA)
-        from the coordinate data before returning `coords`. Dropping can be helpful,
-        because in our model NAS, LPA, and RPA coincide with Nz, T9, and T10
-        respectively.
+        If True, drop the anatomical landmarks (NAS, LPA, RPA) from `coords`, even if
+        they are listed in `elec_names`. This can be helpful, because in our model
+        NAS, LPA, and RPA coincide with Nz, T9, and T10 respectively.
         Defaults to ``False``.
     dim : "2d" | "3d"
         Return `coords` either in 2D (x, y) or 3D (x, y, z). If ``"2d"`` is
         selected, the coordinates are first computed as 3D, and then projected
-        to 2D using a stereographic projection.
+        to 2D using a stereographic projection. It keeps small shapes, but enlarges
+        areas towards the edge of the head. MNE-Python and EEGLAB use an azimuthal
+        equidistant projection instead, which places the same electrodes further out
+        inside the head outline.
         Defaults to ``"2d"``.
     as_mne_montage : bool
-        If True, return `coords` as an ``mne.channels.DigMontage`` object. In that
-        case, the `drop_landmarks` and `dim` parameters are set to ``False`` and
-        ``"3d"`` respectively, ignoring the values that were actually passed.
-        This is done because the anatomical landmarks are needed to "fit" the
-        coordinates to the mne system, and because ``mne.channels.DigMontage``objects
-        always contain 3D values. If ``True``, a recent version of ``mne`` is required.
-        The coordinate frame of the montage depends on `equator`, see Notes.
-        Defaults to ``False``, returning `coords` as a ``pandas.DataFrame`` object.
+        If True, return `coords` as an ``mne.channels.DigMontage`` object, which
+        requires ``mne``. It always holds 3D positions and the three landmarks, so
+        `drop_landmarks` and `dim` are ignored. Its coordinate frame depends on
+        `equator`, see Notes. Defaults to ``False``, returning `coords` as a
+        ``pandas.DataFrame`` object.
     equator : "Nz-T10-Iz-T9" | "Fpz-T8-Oz-T7"
-        Control which contour line of electrodes should be at the equator of
-        the sphere. Both permissible options (``"Nz-T10-Iz-T9"`` or ``"Fpz-T8-Oz-T7"``)
-        are reasonable assumptions.
-        Selecting ``"Nz-T10-Iz-T9"`` is recommended, because the electrodes Nz, T9,
-        and T10 correspond to the anatomical landmarks NAS, LPA, and RPA in
-        our spherical head model (see Notes section).
-        Thus, the anatomical landmarks lie on the equator,
-        and all electrodes of the ``"1005"`` system are drawn inside or on
-        a circular head shape when projecting to 2D. This does not hold for
-        "A1", "A2", and the 10 of 20 cEEGrid electrodes below the equator,
-        which are drawn outside.
-        The option to select ``"Fpz-T8-Oz-T7"`` is provided (but not recommended),
-        because this contour line corresponds to where the head circumference
-        would be measured for real humans. However, when selecting ``"Fpz-T8-Oz-T7"``
-        as the equator, several electrodes may be drawn outside a circular
-        head shape when projecting to 2D.
+        Which contour line of electrodes is at the equator of the sphere. Both
+        options are reasonable assumptions.
+        With ``"Nz-T10-Iz-T9"`` (recommended for plotting), the electrodes Nz, T9,
+        and T10, which correspond to the landmarks NAS, LPA, and RPA, lie on the
+        equator, and all ``"1005"`` electrodes are drawn inside or on a circular head
+        shape in 2D.
+        "A1", "A2", and the 10 of 20 cEEGrid electrodes below the equator are drawn
+        outside.
+        With ``"Fpz-T8-Oz-T7"``, the equator is where the head circumference would be
+        measured on a real head. The landmarks and many electrodes then lie below it,
+        and are drawn outside of the head shape in 2D.
         Defaults to ``"Nz-T10-Iz-T9"``.
     sort : bool
         Whether to sort the returned coordinates alphabetically. If ``False`` (default),
@@ -292,10 +293,18 @@ def get_elec_coords(
     coords : pandas.DataFrame | mne.channels.DigMontage
         The standard EEG electrode coordinates as computed on a sphere.
         Either returned as a pandas DataFrame object with the columns
-        ``"label"``, ``"x"``, ``"y"``, and ``"z"``
-        (only if `dim` is ``"3d"``),
+        ``"label"``, ``"x"``, ``"y"``, and, if `dim` is ``"3d"``, ``"z"``,
         or as an ``mne.channels.DigMontage`` object if `as_mne_montage`
         is ``True``.
+
+    Raises
+    ------
+    ValueError
+        If an argument has an invalid value, if `elec_names` is empty, contains an
+        unknown or repeated name, or names one position twice (for example "M1" and
+        "TP9").
+    ImportError
+        If `as_mne_montage` is ``True`` and ``mne`` is not installed.
 
     See Also
     --------
@@ -304,37 +313,18 @@ def get_elec_coords(
 
     Notes
     -----
-    We are modelling the coordinate system as if a subject's head was
-    a sphere.
-    Coordinates are computes according to a "RAS" coordinate system
-    (Right, Anterior, Superior). That is, from a subject's perspective
-    the x-axis points from the left to the right,
-    the y-axis points to the front (anterior direction), and
-    the z-axis points up (superior direction).
-    For example a point on the subject's left side will have a
-    negative ``x`` coordinate value.
+    Coordinates are computed in a "RAS" coordinate system (Right, Anterior,
+    Superior): from the subject's perspective, the x-axis points to the right, the
+    y-axis to the front, and the z-axis up.
 
-    The location of the origin of the sphere depends on the argument to
-    the `equator` parameter.
-
-    In the recommended case ``"Nz-T10-Iz-T9"``,
-    the coordinate system is based on anatomical landmarks:
-    The left preauricular point (LPA), the right preauricular
-    point (RPA), and the nasion (NAS).
-    The x-axis goes from LPA through RPA, the y-axis goes orthogonally
-    to the x-axis through NAS, and the z-axis goes orthogonally
-    upwards from the xy-plane, going directly through the vertex
-    of the sphere, coinciding with the ``"Cz"`` electrode position.
-    In that case, the origin of the sphere lies somewhere between the ears,
-    but not necessarily exactly in the middle.
-
-    If the option is selected to put the equator on the ``"Fpz-T8-Oz-T7"``
-    contour, the anatomical landmarks end up *below* the equator, and
-    the origin of the sphere lies somewhere between the ``"T7"`` and ``"T8"``
-    electrode positions.
+    With ``"Nz-T10-Iz-T9"``, the origin of the sphere lies midway between LPA and
+    RPA, the y-axis goes through NAS, and the z-axis through "Cz". With
+    ``"Fpz-T8-Oz-T7"``, the origin lies midway between "T7" and "T8", and the
+    landmarks are *below* the equator.
 
     The units of the coordinate system are arbitrary, because all coordinates
-    are computed on a unit sphere (that is, a sphere with radius 1).
+    are computed on a unit sphere (that is, a sphere with radius 1). "A1" and "A2"
+    lie slightly outside of it.
 
     If `as_mne_montage` is ``True``, the coordinates are in meters, on a sphere
     with a radius of 95 mm. In the "head" coordinate frame of MNE-Python, the
@@ -347,9 +337,19 @@ def get_elec_coords(
     another frame or to combine it with a montage in the "head" frame, convert it
     with ``mne.channels.transform_to_head(montage)``.
 
+    For plotting with MNE-Python: with the default equator, leave ``sphere`` out; with
+    the other one, pass ``sphere="auto"``. See the
+    :ref:`MNE-Python example <sphx_glr_auto_examples_use_mne.py>`.
+
+    For source modeling, MNE-Python has another default sphere, which fits the
+    ``"Fpz-T8-Oz-T7"`` positions better, see the same example. But source modeling
+    with idealized positions on a sphere is not very meaningful with either equator.
+    Use measured positions or a template on a realistic head instead.
+
     For the cEEGrid array (``system="ceegrid"``), idealized coordinates are
     derived from the BESA spherical coordinates in Martin Bleichner's
-    cEEGrid EEGLAB plugin (``elec_cEEGrid.elp``; [2]_).
+    cEEGrid EEGLAB plugin (``elec_cEEGrid.elp``; [2]_). For the array itself, see
+    [3]_.
 
     References
     ----------

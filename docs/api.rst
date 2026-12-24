@@ -14,18 +14,7 @@ All functions described here can be imported from the :py:mod:`eeg_positions` pa
 
 .. currentmodule:: eeg_positions
 
-The :func:`find_point_at_fraction` function contains the key algorithm for computing the
-standard EEG electode positions on a sphere.
-You will most likely not need to use this function in your code directly,
-but it is still made available over the API and the documentation for its key role in the code.
-
-.. autosummary::
-   :toctree: generated/
-
-   find_point_at_fraction
-
-The practically most useful functions are listed below.
-These will help you to get the electrode positions you need in a usable format.
+Get electrode positions and names:
 
 .. autosummary::
    :toctree: generated/
@@ -34,10 +23,16 @@ These will help you to get the electrode positions you need in a usable format.
    get_available_elec_names
    get_alias_mapping
 
-Finally, the :py:mod:`eeg_positions` package also exposes a convenient function for
-visualizing electrode positions.
+Plot them:
 
 .. autosummary::
    :toctree: generated/
 
    plot_coords
+
+The core of the computation, which you will rarely need to call yourself:
+
+.. autosummary::
+   :toctree: generated/
+
+   find_point_at_fraction

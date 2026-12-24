@@ -195,7 +195,7 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
         equally opaque.
     text_kwargs : dict
         Optional keyword arguments to be passed to the
-        :meth:`matplotlib.axes.Axes.text`.
+        :meth:`matplotlib.axes.Axes.text`. The font size defaults to 6.
 
     Returns
     -------
@@ -203,6 +203,11 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
         The Figure object.
     ax : matplotlib.axes.Axes
         The Axes object.
+
+    Raises
+    ------
+    ValueError
+        If `coords` is not a DataFrame, or lacks a required column.
 
     Notes
     -----

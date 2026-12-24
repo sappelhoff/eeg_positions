@@ -7,9 +7,9 @@ For more information, check out these MNE resources:
 
 - https://mne.tools/dev/auto_tutorials/intro/plot_40_sensor_locations.html
 
-Note that MNE-Python also ships these idealized spherical montages
-(``"spherical_1005"``, ``"spherical_1010"``, and ``"spherical_1020"``)
-computed with ``eeg_positions`` as built-in standard montages via
+MNE-Python also ships montages computed with ``eeg_positions``, so you may not need
+this package for them: ``"spherical_1005"``, ``"spherical_1010"`` (both without
+``Nz``), and ``"spherical_1020"`` (MNE-Python 1.13 or newer), see
 :func:`mne.channels.make_standard_montage`.
 
 .. currentmodule:: eeg_positions
@@ -47,16 +47,31 @@ fig.gca().view_init(azim=70, elev=15)
 # the code in an interactive session using the Matplotlib Qt backend, because then you
 # can zoom and pan the plot.
 #
-# Finally, let's make a plot with the equator of the spherical head model
-# lying on the ``"Fpz-T8-Oz-T7"`` electrode contour line.
-# So far, we only saw it for ``"Nz-T10-Iz-T9"``, which is the recommended
-# default.
+# Which equator and which ``sphere``?
+# -----------------------------------
+# So far, we used the default equator, ``"Nz-T10-Iz-T9"``. These positions lie on the
+# sphere that MNE-Python uses for plotting by default, so we did not pass ``sphere``.
+# ``Nz``, ``T9``, ``T10``, and ``Iz`` are on the head outline, and ``Fpz``, ``T7``,
+# ``T8``, and ``Oz`` at 80 % of its radius.
+#
+# If you want the latter four on the head outline instead, you can put the equator on
+# them. MNE-Python's default sphere is then 36 mm too low, so we pass ``sphere``.
+# ``"eeglab"`` takes the sphere from Fpz, T7, T8, and Oz, and ``"auto"`` fits it to
+# the positions, with the same result here. ``"eeglab"`` needs T7, T8, and Oz among
+# your channels. ``"auto"`` does not, but it is a few mm off if ``A1`` and ``A2`` are
+# included, and wrong if all positions lie in one plane.
 
 # We are also picking the 10-20 system now
 coords = get_elec_coords(system="1020", as_mne_montage=True, equator="Fpz-T8-Oz-T7")
-
-# MNE always scales the electrode positions as if the equator were on the
-# "Nz-T10-Iz-T9" contour.
-# We need to counteract this by setting ``sphere="eeglab"``, which scales
-# electrode positions as if the equator were on the "Fpz-T8-Oz-T7" contour.
 coords.plot(sphere="eeglab")
+
+# %%
+# All of this is about plotting. Source modeling needs a head model.
+# :func:`mne.make_sphere_model` by default puts its center 40 mm above the origin. The
+# ``"Fpz-T8-Oz-T7"`` montage is closer to centered in this default model: once it is
+# set on a recording, its 10-05 electrodes are 91 to 96 mm from the center, compared
+# with 55 to 103 mm for the default equator. With ``r0="auto", head_radius="auto"``,
+# the sphere is instead fitted to the positions, of either montage (see
+# :ref:`sphx_glr_auto_examples_plot_on_surface.py`). A good fit to such a sphere says
+# nothing about a real head: for source modeling, use measured positions, or a
+# template on a head surface, such as ``"fsaverage_1005"``.

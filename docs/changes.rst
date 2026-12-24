@@ -23,6 +23,7 @@ Changelog
 - :func:`eeg_positions.plot_coords` draws all electrodes in one color by default in 3D, without fading them by depth, and accepts one value per electrode (for example for ``color`` or ``s``) as in 2D, by `Stefan Appelhoff`_ (:github:`#61`)
 - :func:`eeg_positions.plot_coords` draws the inner circle in 2D at the radius of the electrodes on the Fpz-T8-Oz-T7 contour, and leaves it out if that contour is the equator, where it did not match any electrodes, by `Stefan Appelhoff`_ (:github:`#61`)
 - :func:`eeg_positions.get_elec_coords` is more than ten times faster, by `Stefan Appelhoff`_ (:github:`#62`)
+- revise the documentation, including which equator and ``sphere`` to use with MNE-Python, and how the 2D projection differs from that of MNE-Python and EEGLAB, by `Stefan Appelhoff`_ (:github:`#63`)
 
 2.1.2 (2024-12-11)
 ------------------
