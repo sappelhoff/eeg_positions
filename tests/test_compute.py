@@ -313,6 +313,28 @@ def test_get_elec_coords_io():
     with pytest.raises(ValueError, match=match):
         get_elec_coords(drop_landmarks="True")
 
+    for sort in ("False", None, 0):
+        with pytest.raises(ValueError, match="`sort` must be a boolean value"):
+            get_elec_coords(sort=sort)
+    coords = get_elec_coords(elec_names=["Fz", "Cz"], sort=np.True_)
+    assert coords.label.to_list() == ["Cz", "Fz"]
+
+    with pytest.raises(ValueError, match="`elec_names` must not be empty"):
+        get_elec_coords(elec_names=[])
+
+    for elec_names, repeated in [
+        (["Cz", "Fz", "Cz"], "Cz"),
+        (["A1", "A1"], "A1"),
+        (["M1", "M1"], "M1"),
+    ]:
+        match = rf"must not contain repeated names: \[.{repeated}.\]"
+        with pytest.raises(ValueError, match=match):
+            get_elec_coords(elec_names=elec_names)
+
+    # different names for the same or a nearby position are not repeated names
+    elec_names = ["A1", "LPA", "T9"]
+    assert get_elec_coords(elec_names=elec_names).label.to_list() == elec_names
+
     match = "You specified the same electrode position using two aliases"
     with pytest.raises(ValueError, match=match):
         get_elec_coords(elec_names=["M1", "TP9"])

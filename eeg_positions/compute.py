@@ -243,6 +243,7 @@ def get_elec_coords(
         Additionally, several extra electrodes are made available.
         Use :func:`get_available_elec_names` and
         :func:`get_alias_mapping` for more information.
+        The list must not be empty, and must not contain a name more than once.
         If ``None``, all electrode specified in `system` are returned.
         Defaults to ``None``.
     drop_landmarks : bool
@@ -380,6 +381,11 @@ def get_elec_coords(
         elec_names = []
     elif not isinstance(elec_names, list):
         raise ValueError("`elec_names` must be a list of str or None.")
+    elif len(elec_names) == 0:
+        raise ValueError(
+            "`elec_names` must not be empty. Use None to get all electrodes "
+            "of `system`."
+        )
     else:
         elec_names = list(elec_names)
     orig_elec_names = list(elec_names)
@@ -394,14 +400,19 @@ def get_elec_coords(
         )
         raise ValueError(msg)
 
+    repeated = sorted({name for name in elec_names if elec_names.count(name) > 1})
+    if len(repeated) > 0:
+        raise ValueError(f"`elec_names` must not contain repeated names: {repeated}")
+
     dims = ["2d", "3d"]
     if dim not in dims:
         raise ValueError(f"`dim` must be one of {dims}.")
 
     for val, name in zip(
-        (as_mne_montage, drop_landmarks), ("as_mne_montage", "drop_landmarks")
+        (as_mne_montage, drop_landmarks, sort),
+        ("as_mne_montage", "drop_landmarks", "sort"),
     ):
-        if not isinstance(val, bool):
+        if not isinstance(val, (bool, np.bool_)):
             raise ValueError(f"`{name}` must be a boolean value, but found: {val}")
 
     # handle aliases
@@ -559,9 +570,7 @@ def get_elec_coords(
         df_selection = df_selection.sort_values(by="label")
     elif len(orig_elec_names) > 0:
         df_selection = (
-            df_selection.set_index("label")
-            .reindex(list(dict.fromkeys(orig_elec_names)))
-            .reset_index()
+            df_selection.set_index("label").reindex(orig_elec_names).reset_index()
         )
 
     # return as mne DigMontage object (or not)
