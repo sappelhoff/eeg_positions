@@ -7,10 +7,9 @@ For more information, check out these MNE resources:
 
 - https://mne.tools/dev/auto_tutorials/intro/plot_40_sensor_locations.html
 
-Note that MNE-Python also ships these idealized spherical montages
-(``"spherical_1005"``, ``"spherical_1010"``, and ``"spherical_1020"``)
-computed with ``eeg_positions`` as built-in standard montages via
-:func:`mne.channels.make_standard_montage`.
+MNE-Python also ships montages computed with ``eeg_positions``, so you may not need
+this package for them: ``"spherical_1005"``, ``"spherical_1010"`` (both without
+``Nz``), and ``"spherical_1020"``, see :func:`mne.channels.make_standard_montage`.
 
 .. currentmodule:: eeg_positions
 """  # noqa: D400 D205
@@ -47,16 +46,20 @@ fig.gca().view_init(azim=70, elev=15)
 # the code in an interactive session using the Matplotlib Qt backend, because then you
 # can zoom and pan the plot.
 #
-# Finally, let's make a plot with the equator of the spherical head model
-# lying on the ``"Fpz-T8-Oz-T7"`` electrode contour line.
-# So far, we only saw it for ``"Nz-T10-Iz-T9"``, which is the recommended
-# default.
+# Which equator and which ``sphere``?
+# -----------------------------------
+# So far, we used the default equator, ``"Nz-T10-Iz-T9"``. These positions lie on the
+# sphere that MNE-Python uses for plotting by default, so we did not pass ``sphere``.
+# ``Nz``, ``T9``, ``T10``, and ``Iz`` are on the head outline, and ``Fpz``, ``T7``,
+# ``T8``, and ``Oz`` at 80 % of its radius.
+#
+# If you want the latter four on the head outline instead, you can put the equator on
+# them. MNE-Python's default sphere is then 36 mm too low, so we pass ``sphere``.
+# ``"eeglab"`` takes the sphere from Fpz, T7, T8, and Oz. ``"auto"`` fits it to the
+# positions, which gives the same result here and does not require these four channels.
+
+# %%
 
 # We are also picking the 10-20 system now
 coords = get_elec_coords(system="1020", as_mne_montage=True, equator="Fpz-T8-Oz-T7")
-
-# MNE always scales the electrode positions as if the equator were on the
-# "Nz-T10-Iz-T9" contour.
-# We need to counteract this by setting ``sphere="eeglab"``, which scales
-# electrode positions as if the equator were on the "Fpz-T8-Oz-T7" contour.
 coords.plot(sphere="eeglab")
