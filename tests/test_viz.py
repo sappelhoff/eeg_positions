@@ -123,6 +123,13 @@ def test_plot_coords_empty_3d():
     fig.canvas.draw()
 
 
+def test_plot_coords_object_dtype_3d():
+    """Test that a 3D plot of a table with columns of dtype object can be drawn."""
+    coords = get_elec_coords(elec_names=["Cz", "Fz"], dim="3d")
+    fig, _ = plot_coords(coords.astype(object))
+    fig.canvas.draw()
+
+
 def _get_circle_radii(coords):
     """Get the radii of the circles that plot_coords draws in 2D."""
     fig, ax = plot_coords(coords)
