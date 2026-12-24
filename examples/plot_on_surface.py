@@ -173,9 +173,9 @@ mne.viz.set_3d_view(figure=fig, azimuth=135, elevation=80)
 # So for actual source reconstruction, you should use sensor positions that are
 # measured (digitized), rather than computed on a sphere (idealized).
 #
-# The 1005 system EEG electrode positions shipped with MNE-Python as "fsaverage_1005"
-# were fitted to a realistic head model rather than computed on an idealized sphere,
-# so they provide a closer fit on a realistic head surface.
+# The 10-05 positions shipped with MNE-Python as "fsaverage_1005" are positioned on the
+# fsaverage head model rather than computed on a sphere, so they fit its surface more
+# closely.
 #
 # Let's have a look, first in 2D, then in 3D
 
@@ -195,14 +195,10 @@ for i, this_info in enumerate([info, info_mne]):
 
 fig
 # %%
-# As is maybe apparent from the plot above, the inbuilt mne montage does not look as
-# clear when projected to a spherical 2D head model. The inbuilt ``eeg_positions``
-# montage, on the other hand, can really shine in this situation (because that is what
-# it was designed for).
-#
-# Fortunately, the inbuilt mne montage fits the original, unscaled fsaverage head well,
-# including the landmarks, see below, and compare to the ``eeg_positions`` fits on
-# fsaverage above.
+# In the flat map, the ``fsaverage_1005`` positions look less regular than those of
+# ``eeg_positions``, which were computed on a sphere. But they fit the original,
+# unscaled fsaverage head well, including the landmarks. Compare the plot below with the
+# fits above.
 
 trans = "fsaverage"
 
