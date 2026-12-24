@@ -103,12 +103,18 @@ def test_plot_coords_3d_colors():
 
 def test_plot_coords_3d_positions():
     """Test that markers are drawn at the given positions in 3D."""
-    coords = pd.DataFrame({"label": ["a", "b"], "x": [0, 1], "y": [1, 0], "z": [0, 0]})
+    coords = pd.DataFrame(
+        {"label": ["a", "b"], "x": [0.0, 0.6], "y": [1.0, 0.0], "z": [0.0, -0.8]}
+    )
     _, ax = plot_coords(coords.iloc[:0])
     assert len(ax.texts) == 0
     _, ax = plot_coords(coords)
-    np.testing.assert_allclose(ax.collections[-1].get_offsets(), coords[["x", "y"]])
+    # matplotlib has no public access to the z positions of markers
+    markers = np.transpose(ax.collections[-1]._offsets3d)
+    np.testing.assert_allclose(markers, coords[["x", "y", "z"]])
     assert [text.get_text() for text in ax.texts] == ["a", "b"]
+    texts = [text.get_position_3d() for text in ax.texts]
+    np.testing.assert_allclose(texts, coords[["x", "y", "z"]])
 
 
 def _get_circle_radii(coords):
