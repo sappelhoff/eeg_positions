@@ -202,8 +202,7 @@ def get_available_elec_names(system="all"):
             SYSTEM1005 + LANDMARKS + SYSTEM_CEEGRID + list(get_alias_mapping().keys())
         ),
     }
-    system_key = system.lower() if isinstance(system, str) else system
-    elec_names = elec_names.get(system_key, None)
+    elec_names = elec_names.get(system.lower()) if isinstance(system, str) else None
     if elec_names is None:
         raise ValueError(f"Unknown input for `system`: {system}")
     return elec_names
@@ -359,8 +358,7 @@ def get_elec_coords(
         "1005": SYSTEM1005,
         "ceegrid": SYSTEM_CEEGRID,
     }
-    system_key = system.lower() if isinstance(system, str) else system
-    system = systems.get(system_key, None)
+    system = systems.get(system.lower()) if isinstance(system, str) else None
     if system is None:
         raise ValueError(f"`system` must be one of {list(systems.keys())}.")
 

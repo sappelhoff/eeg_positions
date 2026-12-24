@@ -219,6 +219,8 @@ def test_get_elec_coords_io():
     match = "`system` must be one of"
     with pytest.raises(ValueError, match=match):
         get_elec_coords(system="1030")
+    with pytest.raises(ValueError, match=match):
+        get_elec_coords(["Cz", "Fz"])
 
     match = "`elec_names` must be a list of str or None."
     with pytest.raises(ValueError, match=match):
@@ -281,6 +283,8 @@ def test_get_available_elec_names():
     match = "Unknown input for `system`: bogus"
     with pytest.raises(ValueError, match=match):
         get_available_elec_names(system="bogus")
+    with pytest.raises(ValueError, match="Unknown input for `system`"):
+        get_available_elec_names(["1020"])
 
 
 def test_produce_files_and_do_x():
