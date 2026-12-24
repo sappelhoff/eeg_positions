@@ -73,8 +73,8 @@ has another default sphere, 40 mm higher than the one for plotting. It fits the
 ``"Fpz-T8-Oz-T7"`` positions better, see the
 :ref:`MNE-Python example <sphx_glr_auto_examples_use_mne.py>`. But a sphere is only a
 rough model of a head, so source modeling with either option is not very meaningful.
-Use measured positions or positions on a :ref:`realistic head
-<sphx_glr_auto_examples_plot_on_realistic_head.py>` instead.
+Use measured positions instead, or, if you have none, a template on a :ref:`realistic
+head <sphx_glr_auto_examples_plot_on_realistic_head.py>`.
 
 2D positions
 ============
