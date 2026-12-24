@@ -70,8 +70,8 @@ for equator, labels in below.items():
     print(f"{equator}: {len(labels)} of {len(coords[equator])} electrodes")
 
 # %%
-# None of these electrodes belongs to the 10-20 system. In the package's list of the
-# 10-10 system, it is the following ones:
+# None of these electrodes belongs to the 10-20 system. In the 10-10 system, it is the
+# following ones:
 
 below_1010 = [
     label
@@ -84,8 +84,9 @@ print(below_1010)
 # The two flat maps
 # -----------------
 # In a 2D plot, the head outline is the equator. Electrodes below the equator are thus
-# drawn outside of the head. We plot the 10-20 system together with the electrodes from
-# the list above, in orange:
+# drawn outside of the head (see also
+# :ref:`sphx_glr_auto_examples_plot_projections.py`). We plot the 10-20 system together
+# with the electrodes from the list above, in orange:
 
 elec_names = get_available_elec_names("1020") + below_1010
 colors = ["tab:orange" if name in below_1010 else "tab:blue" for name in elec_names]
@@ -102,15 +103,14 @@ for equator in equators:
 # %%
 # Which one to use?
 # -----------------
-# Both options are reasonable assumptions.
+# - ``"Nz-T10-Iz-T9"`` is recommended for plotting. The landmarks nasion (Nz) and left
+#   and right preauricular point (T9 and T10) lie on the equator, and all electrodes of
+#   the 10-05 system are drawn inside the head in 2D.
+# - ``"Fpz-T8-Oz-T7"`` puts the equator where the head circumference is measured on a
+#   real head. Use it to match plots that have Fpz, T8, Oz, and T7 on the head outline.
 #
-# - ``"Nz-T10-Iz-T9"`` is recommended. Nz, T9, and T10 correspond to the anatomical
-#   landmarks nasion (NAS) and left and right preauricular point (LPA and RPA), so the
-#   landmarks lie on the equator. All electrodes of the 10-05 system are drawn
-#   inside the head in 2D.
-# - ``"Fpz-T8-Oz-T7"`` corresponds to the line where the head circumference would be
-#   measured on a real head. It is available, but not recommended: the landmarks are
-#   below the equator, and some electrodes are drawn outside of the head in 2D.
-#   One case for it is plotting with ``sphere="eeglab"`` in MNE-Python, which scales
-#   the positions as if the equator were on this line. See
-#   :ref:`the MNE-Python example <sphx_glr_auto_examples_use_mne.py>`.
+# Source modeling is a different matter: there, the electrodes must fit a head model.
+# The default sphere model of MNE-Python fits ``"Fpz-T8-Oz-T7"`` better, but source
+# modeling with idealized positions on a sphere is not very meaningful with either
+# option. :ref:`sphx_glr_auto_examples_use_mne.py` has the numbers, and shows which
+# ``sphere`` to pass when plotting.

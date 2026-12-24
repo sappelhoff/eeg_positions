@@ -194,24 +194,18 @@ fig, ax = draw(positions, [], CONTOUR_ORDER_Nz_EQUATOR)
 _ = ax.scatter(*zip(*positions.values()), color="tab:blue", s=10)
 
 # %%
-# From the sphere to a flat map
-# -----------------------------
-# For a 2D plot, we project the electrodes from the lowest point of the sphere: a
-# straight line from there to an electrode crosses the plane of the equator at the
-# electrode's 2D position. This is called a *stereographic projection*.
-# Electrodes on the equator stay on the head outline, and electrodes above the equator
-# end up inside of it. To keep the map readable, we label only the electrodes in
-# the package's list of the 10-10 system.
+# A flat map
+# ----------
+# For a 2D plot, the package uses a *stereographic projection*. The example
+# :ref:`sphx_glr_auto_examples_plot_projections.py` explains it and shows the
+# alternatives. The equator becomes the head outline. We label only the electrodes of
+# the 10-10 system.
 
 coords = pd.DataFrame(
     [(label, *xyz) for label, xyz in positions.items()], columns=["label", *"xyz"]
 )
-coords_2d = pd.DataFrame(
-    {
-        "label": coords["label"],
-        "x": coords["x"] / (1 + coords["z"]),
-        "y": coords["y"] / (1 + coords["z"]),
-    }
+coords_2d = coords[["label"]].assign(
+    x=coords["x"] / (1 + coords["z"]), y=coords["y"] / (1 + coords["z"])
 )
 
 in_1010 = coords_2d["label"].isin(get_available_elec_names("1010"))
@@ -238,3 +232,9 @@ difference = coords.set_index("label").loc[expected.index] - expected
 
 assert set(expected.index) == set(positions)
 print(f"Largest difference: {difference.abs().to_numpy().max()}")
+
+# %%
+# The other option for ``equator`` uses the same contours, but starts from other points,
+# see :ref:`sphx_glr_auto_examples_plot_equators.py`. The contours can also be placed on
+# a head that is not a sphere, see
+# :ref:`sphx_glr_auto_examples_plot_on_realistic_head.py`.
