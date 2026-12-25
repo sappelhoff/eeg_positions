@@ -1,0 +1,30 @@
+name: Paper
+
+on:  # yamllint disable-line rule:truthy
+  push:
+    branches: [ main ]
+    paths:
+      - "paper/**"
+      - ".github/workflows/paper.yml"
+  pull_request:
+    branches: [ main ]
+    paths:
+      - "paper/**"
+      - ".github/workflows/paper.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: openjournals/openjournals-draft-action@master
+        with:
+          journal: joss
+          paper-path: paper/paper.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paper
+          path: paper/paper.pdf
