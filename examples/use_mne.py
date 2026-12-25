@@ -5,7 +5,7 @@ Use ``eeg_positions`` with MNE-Python
 
 For more information, check out these MNE resources:
 
-- https://mne.tools/dev/auto_tutorials/intro/plot_40_sensor_locations.html
+- https://mne.tools/dev/auto_tutorials/intro/40_sensor_locations.html
 
 MNE-Python also ships montages computed with ``eeg_positions``, so you may not need
 this package for them: ``"spherical_1005"`` (without ``Nz``), ``"spherical_1010"`` (70
@@ -17,6 +17,9 @@ of the 85 electrodes), and ``"spherical_1020"`` (MNE-Python 1.13 or newer), see
 
 # %%
 # We start with imports.
+import matplotlib.pyplot as plt
+import mne
+
 from eeg_positions import get_elec_coords
 
 # %%
@@ -47,6 +50,43 @@ fig.gca().view_init(azim=70, elev=15)
 # the code in an interactive session using the Matplotlib Qt backend, because then you
 # can zoom and pan the plot.
 #
+# Draw a scalp map
+# ----------------
+# To plot data, set the montage on your recording. Here, we make up one value per
+# channel, which increases from front to back.
+#
+# Many recordings use the older names T3, T4, T5, and T6, and M1 and M2 for the
+# mastoids. In the montage, these electrodes are called T7, T8, P7, P8, TP9, and TP10.
+# We pass this mapping as ``match_alias``. Do not use ``match_alias=True`` for such
+# recordings: MNE-Python (as of 1.13) then places T5 and T6 at T9 and T10.
+
+ch_names = "Fp1 Fp2 F7 F3 Fz F4 F8 T3 C3 Cz C4 T4 T5 P3 Pz P4 T6 O1 O2 M1 M2".split()
+newer_names = {
+    "T3": "T7",
+    "T4": "T8",
+    "T5": "P7",
+    "T6": "P8",
+    "M1": "TP9",
+    "M2": "TP10",
+}
+
+info = mne.create_info(ch_names, sfreq=1, ch_types="eeg")
+montage = get_elec_coords(system="1005", as_mne_montage=True)
+info.set_montage(montage, match_alias=newer_names)
+
+values = [-ch["loc"][1] for ch in info["chs"]]
+fig, ax = plt.subplots()
+mne.viz.plot_topomap(
+    values,
+    info,
+    axes=ax,
+    names=ch_names,
+    sensors="k,",
+    contours=0,
+    vlim=(-0.2, 0.2),
+)
+
+# %%
 # Which equator and which ``sphere``?
 # -----------------------------------
 # So far, we used the default equator, ``"Nz-T10-Iz-T9"`` (see

@@ -13,6 +13,7 @@ import eeg_positions
 
 curdir = Path(__file__).parent
 sys.path.append((curdir.parent / "eeg_positions").resolve().as_posix())
+sys.path.append(curdir.resolve().as_posix())
 
 # see: https://sphinx.readthedocs.io/en/1.3/extensions.html
 extensions = [
@@ -58,6 +59,7 @@ sphinx_gallery_conf = {
     },
     "examples_dirs": "../examples",
     "gallery_dirs": "auto_examples",
+    "within_subsection_order": "gallery_order.sort_key",
     "filename_pattern": "^((?!sgskip).)*$",
     "backreferences_dir": "generated",
     "download_all_examples": False,
