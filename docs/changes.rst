@@ -4,37 +4,28 @@
 Changelog
 =========
 
-2.2.0 (unreleased)
+2.2.0 (2026-12-25)
 ------------------
 **Changes that can affect existing results**
 
-- fix the spacing of electrodes below the equator for ``equator="Fpz-T8-Oz-T7"``: Nz, Iz, T9, T10, and the electrodes on the contour through them were placed 21.2° instead of 22.5° below the equator, and those on the contour halfway down (through NFpz, T10h, OIz, and T9h) 10.6° instead of 11.25°; this also shifted electrodes on the coronal midline (e.g., C3 and C4 by 0.5°), by `Stefan Appelhoff`_ (:github:`#55`)
-- the 10-10 system (``system="1010"``) now has all 85 electrodes of Fig. 1 in Oostenveld & Praamstra (2001) instead of 71: AF1 to AF6, PO1 to PO6, TP9, and TP10 are new, and no position changed, by `Stefan Appelhoff`_ (:github:`#64`)
-- fix the height of MNE-Python montages with ``equator="Fpz-T8-Oz-T7"``: MNE-Python placed all positions 36.4 mm too low, because the montage was declared to be in the "head" coordinate frame; the frame is now "unknown", so that MNE-Python aligns the montage by its landmarks. This changes the default plot of the montage, but not plots with ``sphere="eeglab"`` or ``sphere="auto"``. Transforming the montage from the "head" frame, or getting the positions after adding a montage in the "head" frame, now raises an error; convert it first with ``mne.channels.transform_to_head(montage)``, by `Stefan Appelhoff`_ (:github:`#61`)
-- raise an error in :func:`eeg_positions.get_elec_coords` for an empty ``elec_names`` (previously returned the whole ``system``), for repeated names (previously mostly dropped), and for a ``sort`` that is not a boolean, by `Stefan Appelhoff`_ (:github:`#61`)
-- fix :func:`eeg_positions.get_elec_coords` placing the offset aliases ``A1`` and ``A2`` at the end instead of in the order requested via ``elec_names`` when ``sort=False``, by `Chen-Yang Su`_ (:github:`#54`)
-- ``sort=True`` in :func:`eeg_positions.get_elec_coords` now also sorts the channels of the returned ``mne.channels.DigMontage``, by `Chen-Yang Su`_ (:github:`#54`)
-- :func:`eeg_positions.get_elec_coords` no longer changes the list passed as ``elec_names``; before, ``M1`` and ``M2`` in it were replaced by ``TP9`` and ``TP10``, by `Stefan Appelhoff`_ (:github:`#51`)
-- fix :func:`eeg_positions.find_point_at_fraction` following the wrong arc when ``p2`` is 180° or more away from ``p1``; the electrode positions are not affected, by `Stefan Appelhoff`_ (:github:`#59`)
-- :func:`eeg_positions.plot_coords` draws all electrodes in one color by default in 3D, without fading them by depth, and accepts one value per electrode (for example for ``color`` or ``s``) as in 2D, by `Stefan Appelhoff`_ (:github:`#61`, :github:`#65`)
-- :func:`eeg_positions.plot_coords` draws the inner circle in 2D at the radius of the electrodes on the Fpz-T8-Oz-T7 contour, and leaves it out if that contour is the equator, where it did not match any electrodes, by `Stefan Appelhoff`_ (:github:`#61`)
+- fix the spacing of electrodes below the equator for ``equator="Fpz-T8-Oz-T7"``; positions change by up to 1.33°, by `Stefan Appelhoff`_ (:github:`#55`)
+- ``system="1010"`` returns 85 instead of 71 electrodes, by `Stefan Appelhoff`_ (:github:`#64`)
+- fix the height of MNE-Python montages for ``equator="Fpz-T8-Oz-T7"``; their coordinate frame is now "unknown", by `Stefan Appelhoff`_ (:github:`#61`)
+- :func:`eeg_positions.get_elec_coords` raises an error for empty or repeated ``elec_names``, by `Stefan Appelhoff`_ (:github:`#61`)
+- :func:`eeg_positions.get_elec_coords` respects ``sort`` for ``A1`` and ``A2``, and for MNE-Python montages, by `Chen-Yang Su`_ (:github:`#54`)
+- :func:`eeg_positions.get_elec_coords` no longer modifies the list passed as ``elec_names``, by `Stefan Appelhoff`_ (:github:`#51`)
+- fix :func:`eeg_positions.find_point_at_fraction` for arcs of 180° or more between ``p1`` and ``p2``, by `Stefan Appelhoff`_ (:github:`#59`)
+- :func:`eeg_positions.plot_coords` uses one color for all electrodes in 3D, and corrects the inner circle in 2D, by `Stefan Appelhoff`_ (:github:`#61`, :github:`#65`)
+- require Python >=3.11, by `Stefan Appelhoff`_ (:github:`#36`, :github:`#50`)
 
 **Other changes**
 
-- add idealized electrode positions, aliases, and example for cEEGrid, by `Stefan Appelhoff`_ (:github:`#51`)
-- fix the DOI of the cEEGrid reference and use the Zenodo DOI for all versions in the citation metadata, by `Stefan Appelhoff`_ (:github:`#56`)
-- drop support for Python 3.9 and 3.10, require Python >=3.11, by `Stefan Appelhoff`_ (:github:`#36`, :github:`#50`)
-- document MNE-Python integration of spherical montages and update montage compatibility for upcoming MNE releases, by `Stefan Appelhoff`_ (:github:`#50`)
-- fix the surface plotting example to show the 3-axis scaled ``fsaverage`` head that the coregistration was fitted to, by `Stefan Appelhoff`_ (:github:`#53`)
-- add examples that show step by step how the positions are computed, and how the two equators differ, by `Stefan Appelhoff`_ (:github:`#57`)
-- add an example that compares four projections from the sphere to a flat map, including the one used by MNE-Python and EEGLAB, by `Stefan Appelhoff`_ (:github:`#60`)
-- add example that computes the 10-05 positions on the surface of a realistic head (``fsaverage``), by `Stefan Appelhoff`_ (:github:`#58`)
-- allow ``zorder`` in ``scatter_kwargs`` for 2D plots, and ``size`` in ``text_kwargs``, in :func:`eeg_positions.plot_coords`, by `Stefan Appelhoff`_ (:github:`#59`)
-- return a copy from :func:`eeg_positions.get_available_elec_names`, so that changing the list does not affect later results, by `Stefan Appelhoff`_ (:github:`#59`)
-- raise the usual error message when a list is passed as ``system``, by `Stefan Appelhoff`_ (:github:`#59`)
+- add idealized positions for the cEEGrid, by `Stefan Appelhoff`_ (:github:`#51`)
+- add examples on the computation, the two equators, 2D projections, a realistic head, and scalp maps, by `Stefan Appelhoff`_ (:github:`#57`, :github:`#58`, :github:`#60`, :github:`#66`)
 - :func:`eeg_positions.get_elec_coords` is more than ten times faster, by `Stefan Appelhoff`_ (:github:`#62`)
-- revise the documentation, including which equator and ``sphere`` to use with MNE-Python, and how the 2D projection differs from that of MNE-Python and EEGLAB, by `Stefan Appelhoff`_ (:github:`#63`)
-- order the examples by topic, and show how to draw a scalp map with MNE-Python from recordings with older electrode names, by `Stefan Appelhoff`_ (:github:`#66`)
+- fix small defects in plotting options and input checks, by `Stefan Appelhoff`_ (:github:`#59`)
+- fix the head surface in the ``fsaverage`` example, by `Stefan Appelhoff`_ (:github:`#53`)
+- revise the documentation and the citation metadata, by `Stefan Appelhoff`_ (:github:`#50`, :github:`#56`, :github:`#63`)
 
 2.1.2 (2024-12-11)
 ------------------
