@@ -4,6 +4,10 @@
 Changelog
 =========
 
+Current (unreleased)
+--------------------
+- nothing yet
+
 2.2.0 (2026-12-25)
 ------------------
 **Changes that can affect existing results**
