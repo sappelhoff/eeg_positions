@@ -49,8 +49,9 @@ fig.gca().view_init(azim=70, elev=15)
 #
 # Which equator and which ``sphere``?
 # -----------------------------------
-# So far, we used the default equator, ``"Nz-T10-Iz-T9"``. These positions lie on the
-# sphere that MNE-Python uses for plotting by default, so we did not pass ``sphere``.
+# So far, we used the default equator, ``"Nz-T10-Iz-T9"`` (see
+# :ref:`sphx_glr_auto_examples_plot_equators.py`). These positions lie on the sphere
+# that MNE-Python uses for plotting by default, so we did not pass ``sphere``.
 # ``Nz``, ``T9``, ``T10``, and ``Iz`` are on the head outline, and ``Fpz``, ``T7``,
 # ``T8``, and ``Oz`` at 80 % of its radius.
 #
@@ -74,4 +75,5 @@ coords.plot(sphere="eeglab")
 # the sphere is instead fitted to the positions, of either montage (see
 # :ref:`sphx_glr_auto_examples_plot_on_surface.py`). A good fit to such a sphere says
 # nothing about a real head: for source modeling, use measured positions, or a
-# template on a head surface, such as ``"fsaverage_1005"``.
+# template on a head surface, such as ``"fsaverage_1005"``. See
+# :ref:`sphx_glr_auto_examples_plot_on_realistic_head.py` for how to compute one.

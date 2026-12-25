@@ -57,9 +57,10 @@ fig
 # %%
 # Coordinates can also be projected to 2D.
 #
-# Any projection from 3D to 2D distorts. The lower electrodes of the cEEGrid
+# Any projection from 3D to 2D distorts, see
+# :ref:`sphx_glr_auto_examples_plot_projections.py`. The lower electrodes of the cEEGrid
 # (L04b, L05–L08, R04b, R05–R08) sit below the equator, so they are drawn outside of
-# the head in 2D. For source modeling or anatomical analysis, use the 3D coordinates.
+# the head in 2D. For computations, use the 3D coordinates.
 
 coords_2d = get_elec_coords(elec_names=ch_names, dim="2d")
 fig, ax = plot_coords(coords_2d, text_kwargs=dict(fontsize=6, ha="left", va="bottom"))

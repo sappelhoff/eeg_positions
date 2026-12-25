@@ -7,7 +7,8 @@ The 10-05 system does not need a sphere. Its rules are about contours on the hea
 start at a landmark, walk along the scalp to another one, and place electrodes at
 fixed fractions of the distance.
 
-:mod:`eeg_positions` walks along arcs on a sphere. In this example we apply the same
+:mod:`eeg_positions` walks along arcs on a sphere, see
+:ref:`sphx_glr_auto_examples_plot_computation.py`. In this example we apply the same
 rules to the surface of the ``fsaverage`` template head. Here, each contour is the cut
 of a plane through three points with the head surface, as described by
 `Jurcak et al. (2007) <https://doi.org/10.1016/j.neuroimage.2006.09.024>`_.

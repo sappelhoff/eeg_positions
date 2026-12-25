@@ -14,6 +14,7 @@ Changelog
 - fix the spacing of electrodes below the equator for ``equator="Fpz-T8-Oz-T7"``: Nz, Iz, T9, T10, and the electrodes on the contour through them were placed 21.2° instead of 22.5° below the equator, and those on the contour halfway down (through NFpz, T10h, OIz, and T9h) 10.6° instead of 11.25°; this also shifted electrodes on the coronal midline (e.g., C3 and C4 by 0.5°), by `Stefan Appelhoff`_ (:github:`#55`)
 - fix :func:`eeg_positions.get_elec_coords` placing the offset aliases ``A1`` and ``A2`` at the end instead of in the order requested via ``elec_names`` when ``sort=False``, by `Chen-Yang Su`_ (:github:`#54`)
 - ``sort=True`` in :func:`eeg_positions.get_elec_coords` now also sorts the channels of the returned ``mne.channels.DigMontage``, by `Chen-Yang Su`_ (:github:`#54`)
+- add examples that show step by step how the positions are computed, and how the two equators differ, by `Stefan Appelhoff`_ (:github:`#57`)
 - add an example that compares four projections from the sphere to a flat map, including the one used by MNE-Python and EEGLAB, by `Stefan Appelhoff`_ (:github:`#60`)
 - add example that computes the 10-05 positions on the surface of a realistic head (``fsaverage``), by `Stefan Appelhoff`_ (:github:`#58`)
 - fix :func:`eeg_positions.find_point_at_fraction` following the wrong arc when ``p2`` is 180° or more away from ``p1``; the electrode positions are not affected, by `Stefan Appelhoff`_ (:github:`#59`)

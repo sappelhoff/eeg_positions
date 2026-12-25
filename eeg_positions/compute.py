@@ -262,10 +262,8 @@ def get_elec_coords(
     dim : "2d" | "3d"
         Return `coords` either in 2D (x, y) or 3D (x, y, z). If ``"2d"`` is
         selected, the coordinates are first computed as 3D, and then projected
-        to 2D using a stereographic projection. It keeps small shapes, but enlarges
-        areas towards the edge of the head. MNE-Python and EEGLAB use an azimuthal
-        equidistant projection instead, which places the same electrodes further out
-        inside the head outline.
+        to 2D using a stereographic projection. MNE-Python and EEGLAB use another
+        one, see :ref:`sphx_glr_auto_examples_plot_projections.py`.
         Defaults to ``"2d"``.
     as_mne_montage : bool
         If True, return `coords` as an ``mne.channels.DigMontage`` object, which
@@ -275,7 +273,8 @@ def get_elec_coords(
         ``pandas.DataFrame`` object.
     equator : "Nz-T10-Iz-T9" | "Fpz-T8-Oz-T7"
         Which contour line of electrodes is at the equator of the sphere. Both
-        options are reasonable assumptions.
+        options are reasonable assumptions, see
+        :ref:`sphx_glr_auto_examples_plot_equators.py`.
         With ``"Nz-T10-Iz-T9"`` (recommended for plotting), the electrodes Nz, T9,
         and T10, which correspond to the landmarks NAS, LPA, and RPA, lie on the
         equator, and all ``"1005"`` electrodes are drawn inside or on a circular head
