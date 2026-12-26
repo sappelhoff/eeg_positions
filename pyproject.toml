@@ -109,7 +109,8 @@ exclude = [
   "tests/**",
   "/examples/**",
   "/docs/**",
-  "/data/**"
+  "/data/**",
+  "/paper/**"
 ]
 
 [tool.hatch.metadata]
