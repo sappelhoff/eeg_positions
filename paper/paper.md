@@ -36,7 +36,7 @@ The package also provides idealized positions for the cEEGrid, an electrode arra
 Electrode positions are often not measured during an EEG recording, so researchers rely on standard coordinates.
 Such coordinates are easy to find: they ship with analysis toolboxes and electrode caps.
 However, how they were obtained is much harder to find out.
-Yet, this process is important, because turning the rules into numbers requires choices, such as the head shape, the contours along which distances are measured, and the contour that forms the equator of a spherical model.
+This process is important, because turning the rules into numbers requires choices, such as the head shape, the contours along which distances are measured, and the contour that forms the equator of a spherical model.
 Different choices give different "standard" positions under the same electrode name [@jurcak2007].
 
 Users who only have a table of positions cannot see these choices, check them, or change them.
