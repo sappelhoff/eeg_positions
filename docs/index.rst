@@ -63,9 +63,9 @@ and Praamstra (2001) :footcite:`10-05-article`:
   instead of these two.
 - **10–10** (85 electrodes): all electrodes in Fig. 1 of the article. Other sources
   include fewer of them. For example, the head diagram in the guideline of the American
-  Clinical Neurophysiology Society :footcite:`acharya2016` leaves out, among others, ``AF1``, ``AF2``,
-  ``AF5``, ``AF6``, ``PO1``, ``PO2``, ``PO5``, and ``PO6``, because the electrodes would
-  be very close together.
+  Clinical Neurophysiology Society :footcite:`acharya2016` leaves out, among others,
+  ``AF1``, ``AF2``, ``AF5``, ``AF6``, ``PO1``, ``PO2``, ``PO5``, and ``PO6``, because the
+  electrodes would be very close together.
 - **10–05** (345 electrodes): the article gives a total of "around 345", depending on how
   many electrodes in the lowest rows are included.
 
