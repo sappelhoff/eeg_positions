@@ -76,7 +76,7 @@ The other two sources differ from the computed positions by up to 7.5° (EEGLAB)
 For example, the 10-20 rules place F7 at 30% of the way from Fpz to Oz along the side of the head, which is 54° on the sphere, whereas the BBCI grid places it at 45°.
 These differences reflect other modeling choices and are not necessarily errors, but they are invisible to anyone who only sees the electrode name.
 
-![Computed positions and their agreement with published spherical coordinates. (A) Positions of the 10-20, 10-10, and 10-05 systems for the default equator, projected to 2D. Labels are shown for the 10-20 system. (B--D) Angular deviation of three published sources from the computed 10-10 positions (the 85 electrodes in Fig. 1 of @oostenveld2001), using the equator through Fpz, T8, Oz, and T7. Dots show the computed positions; dots outside the head circle lie below the equator. $n$ is the number of shared labels.\label{fig:comparison}](figure.png)
+![Computed positions and their agreement with published spherical coordinates. (A) Positions of the 10-20, 10-10, and 10-05 systems for the default equator, projected to 2D. Labels are shown for the 10-20 system (with Fpz and Oz, as in @oostenveld2001). (B--D) Angular deviation of three published sources from the computed 10-10 positions (the 85 electrodes in Fig. 1 of @oostenveld2001), using the equator through Fpz, T8, Oz, and T7. Dots show the computed positions; dots outside the head circle lie below the equator. $n$ is the number of shared labels.\label{fig:comparison}](figure.png)
 
 # Software design
 
