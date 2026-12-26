@@ -109,6 +109,10 @@ The release protocol can be briefly described as follows:
    Fill the tag name into the "Release title" field, and fill the "Description" field
    as you see fit.
 1. This will trigger a GitHub Action that will build the package and release it to PyPi.
+1. Within a day, a bot opens a pull request in the
+   [conda-forge feedstock](https://github.com/conda-forge/eeg_positions-feedstock).
+   Compare the dependencies and the minimum Python version in `recipe/meta.yaml` with
+   `pyproject.toml`, and merge the pull request when its checks pass.
 
 Then the release is done and `main` has to be prepared for development of
 the next release:

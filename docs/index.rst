@@ -51,6 +51,27 @@ See the :ref:`examples <docs-examples>` and the :ref:`API documentation <docs-ap
 more. You can also download the positions as files from the
 `data directory <https://github.com/sappelhoff/eeg_positions/tree/main/data>`_.
 
+Which electrodes?
+=================
+
+The rules of each system define where an electrode goes, but sources differ in which
+electrodes they count as part of a system. The lists in this package follow Oostenveld
+and Praamstra (2001) :footcite:`10-05-article`:
+
+- **10–20** (21 electrodes): with ``Fpz`` and ``Oz``. The original description
+  :footcite:`jasper1958` also has 21, but with the earlobe electrodes ``A1`` and ``A2``
+  instead of these two.
+- **10–10** (85 electrodes): all electrodes in Fig. 1 of the article. Other sources
+  include fewer of them. For example, the head diagram in the guideline of the American
+  Clinical Neurophysiology Society :footcite:`acharya2016` leaves out, among others,
+  ``AF1``, ``AF2``, ``AF5``, ``AF6``, ``PO1``, ``PO2``, ``PO5``, and ``PO6``, because the
+  electrodes would be very close together.
+- **10–05** (345 electrodes): the article gives a total of "around 345", depending on how
+  many electrodes in the lowest rows are included.
+
+To choose the electrodes yourself, pass their names as ``elec_names`` to
+:func:`get_elec_coords`. This also works for ``A1`` and ``A2``.
+
 Which equator?
 ==============
 
@@ -113,6 +134,21 @@ The idealized cEEGrid positions
 :footcite:`debener2015unobtrusive,bleichner2017concealed` are based on the spherical
 coordinates in Martin Bleichner's cEEGrid EEGLAB plugin (``elec_cEEGrid.elp``). See the
 :ref:`cEEGrid example <sphx_glr_auto_examples_plot_ceegrid.py>` for details and usage.
+
+Used by
+=======
+
+These projects include positions computed with this package:
+
+- `MNE-Python <https://mne.tools>`_ (1.13 or newer), as the montages
+  ``"spherical_1005"``, ``"spherical_1010"``, and ``"spherical_1020"``
+- the Julia packages `TopoPlots.jl <https://github.com/MakieOrg/TopoPlots.jl>`_,
+  `UnfoldMakie.jl <https://github.com/unfoldtoolbox/UnfoldMakie.jl>`_, and
+  `NeuroPlots.jl <https://github.com/JuliaNeuroscience/NeuroPlots.jl>`_, for plotting
+
+Published work that uses the positions includes
+`Oku et al. (2022) <https://doi.org/10.3389/fncom.2022.975743>`_ and
+`Leland et al. (2025) <https://doi.org/10.12688/f1000research.163302.1>`_.
 
 Cite
 ====

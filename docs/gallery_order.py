@@ -15,4 +15,6 @@ ORDER = [
 
 def sort_key(filename):
     """Return the position of an example in the gallery."""
+    if filename not in ORDER:
+        raise ValueError(f"Add {filename!r} to ORDER in docs/gallery_order.py.")
     return ORDER.index(filename)
