@@ -135,6 +135,21 @@ The idealized cEEGrid positions
 coordinates in Martin Bleichner's cEEGrid EEGLAB plugin (``elec_cEEGrid.elp``). See the
 :ref:`cEEGrid example <sphx_glr_auto_examples_plot_ceegrid.py>` for details and usage.
 
+Used by
+=======
+
+These projects include positions computed with this package:
+
+- `MNE-Python <https://mne.tools>`_ (1.13 or newer), as the montages
+  ``"spherical_1005"``, ``"spherical_1010"``, and ``"spherical_1020"``
+- the Julia packages `TopoPlots.jl <https://github.com/MakieOrg/TopoPlots.jl>`_,
+  `UnfoldMakie.jl <https://github.com/unfoldtoolbox/UnfoldMakie.jl>`_, and
+  `NeuroPlots.jl <https://github.com/JuliaNeuroscience/NeuroPlots.jl>`_, for plotting
+
+Published work that uses the positions includes
+`Oku et al. (2022) <https://doi.org/10.3389/fncom.2022.975743>`_ and
+`Leland et al. (2025) <https://doi.org/10.12688/f1000research.163302.1>`_.
+
 Cite
 ====
 

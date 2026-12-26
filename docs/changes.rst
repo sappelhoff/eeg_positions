@@ -6,7 +6,7 @@ Changelog
 
 Current (unreleased)
 --------------------
-- document how sources differ in the electrodes of the 10–20, 10–10, and 10–05 systems, by `Stefan Appelhoff`_ (:github:`#68`)
+- document how sources differ in the electrodes of the 10–20, 10–10, and 10–05 systems, and list projects that use the package, by `Stefan Appelhoff`_ (:github:`#68`)
 
 2.2.0 (2026-12-25)
 ------------------
