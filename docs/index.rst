@@ -145,6 +145,8 @@ These projects include positions computed with this package:
 - the Julia packages `TopoPlots.jl <https://github.com/MakieOrg/TopoPlots.jl>`_,
   `UnfoldMakie.jl <https://github.com/unfoldtoolbox/UnfoldMakie.jl>`_, and
   `NeuroPlots.jl <https://github.com/JuliaNeuroscience/NeuroPlots.jl>`_, for plotting
+- the Julia package `NeuroAnalyzer.jl <https://github.com/JuliaHealth/NeuroAnalyzer.jl>`_,
+  for analyzing recordings
 
 Published work that uses the positions includes
 `Oku et al. (2022) <https://doi.org/10.3389/fncom.2022.975743>`_ and
