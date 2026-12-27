@@ -13,9 +13,9 @@ authors:
     corresponding: true
     affiliation: 1
 affiliations:
-  - name: Independent researcher
+  - name: Independent Researcher, Germany
     index: 1
-date: 25 December 2026
+date: 27 December 2026
 bibliography: paper.bib
 ---
 
@@ -97,7 +97,7 @@ Code and data are released under the MIT license.
 # Research impact statement
 
 The coordinates computed by `eeg_positions` are part of the infrastructure of EEG research software.
-Since version 1.13, MNE-Python ships them as the montages `spherical_1020`, `spherical_1010`, and `spherical_1005` ([PR #13903](https://github.com/mne-tools/mne-python/pull/13903)); its `spherical_1010` has 70 of the 85 10-10 electrodes.
+Since version 1.13, MNE-Python ships them as the montages `spherical_1020`, `spherical_1010`, and `spherical_1005` ([PR #13903](https://github.com/mne-tools/mne-python/pull/13903)); in version 1.13, `spherical_1010` has 70 of the 85 10-10 electrodes.
 This resolved a [user report from 2019](https://github.com/mne-tools/mne-python/issues/7141) for idealized instead of realistic template positions.
 In the Julia ecosystem, the plotting packages [TopoPlots.jl](https://github.com/MakieOrg/TopoPlots.jl), UnfoldMakie.jl [@mikheev2025], and [NeuroPlots.jl](https://github.com/JuliaNeuroscience/NeuroPlots.jl) take their 10-05 positions from `eeg_positions`.
 The analysis package NeuroAnalyzer.jl [@wysokinski2025] includes the 2D and 3D coordinates, and MEDUSA [@santamaria2023] the 3D coordinates.
