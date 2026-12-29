@@ -57,6 +57,11 @@ def find_point_at_fraction(p1, p2, p3, frac):
     array([0.5878, 0.    , 0.809 ])
 
     """
+    if not np.all(np.isfinite([*p1, *p2, *p3, frac])):
+        raise ValueError(
+            "`p1`, `p2`, `p3`, and `frac` must not contain NaN or infinity."
+        )
+
     # Unpack the point tuples
     x1, y1, z1 = p1
     x2, y2, z2 = p2

@@ -29,6 +29,13 @@ def test_find_point_at_fraction():
     with pytest.raises(ValueError):
         find_point_at_fraction(p1, p1, p3, frac=0.5)
 
+    # Assert error when the input is not finite
+    for bad in (np.nan, np.inf):
+        with pytest.raises(ValueError, match="NaN or infinity"):
+            find_point_at_fraction((bad, 0.0, 0.0), p2, p3, frac=0.5)
+        with pytest.raises(ValueError, match="NaN or infinity"):
+            find_point_at_fraction(p1, p2, p3, frac=bad)
+
     # Test some extreme fractions
     point = find_point_at_fraction(p1, p2, p3, frac=1.5)
     assert point == p4

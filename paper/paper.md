@@ -101,9 +101,11 @@ Since version 1.13, MNE-Python ships them as the montages `spherical_1020`, `sph
 This resolved a [user report from 2019](https://github.com/mne-tools/mne-python/issues/7141) for idealized instead of realistic template positions.
 In the Julia ecosystem, the plotting packages [TopoPlots.jl](https://github.com/MakieOrg/TopoPlots.jl), UnfoldMakie.jl [@mikheev2025], and [NeuroPlots.jl](https://github.com/JuliaNeuroscience/NeuroPlots.jl) take their 10-05 positions from `eeg_positions`.
 The analysis package NeuroAnalyzer.jl [@wysokinski2025] includes the 2D and 3D coordinates, and MEDUSA [@santamaria2023] the 3D coordinates.
+The R package [diegr](https://cran.r-project.org/package=diegr) includes the 3D coordinates through MNE-Python.
 
-The package has also been used directly in research: to position channels in a study of brain-to-brain coupling with functional near-infrared spectroscopy [@oku2022], as the source of default electrode coordinates in a tool for visualizing event-related potentials [@leland2025], and in the published code of a method for brain-computer interfaces [@corsi2022].
-Overall, a search of public GitHub repositories in December 2026 found at least 16 that use the code or include the positions, among them the six packages above.
+The package has also been used directly in research: to position channels in a study of brain-to-brain coupling with functional near-infrared spectroscopy [@oku2022], as the source of default electrode coordinates in a tool for visualizing event-related potentials [@leland2025], in the published code of a method for brain-computer interfaces [@corsi2022], and in a preprint on removing eye artifacts [@kim2025].
+EEG-GCNN, a graph neural network for detecting neurological disease [@wagh2020], uses the coordinates to compute distances between electrodes, as does its implementation in the [Deep Graph Library](https://github.com/dmlc/dgl/tree/master/examples/pytorch/eeg-gcnn).
+Overall, a search of public GitHub repositories in December 2026 found at least 19 that use the code or the positions, among them the seven packages above.
 At least seven more list the package as a dependency.
 It has been developed in public since 2018 and is distributed through PyPI and conda-forge.
 
@@ -113,6 +115,8 @@ It has been developed in public since 2018 and is distributed through PyPI and c
 The package and its coordinate files were developed from 2018 to 2025 without AI.
 In 2026, AI tools wrote most of the update for MNE-Python compatibility and its documentation ([#50](https://github.com/sappelhoff/eeg_positions/pull/50)), of the cEEGrid positions ([#51](https://github.com/sappelhoff/eeg_positions/pull/51)), and of a correction to an example ([#53](https://github.com/sappelhoff/eeg_positions/pull/53)), and an AI agent changed the line-ending settings ([#52](https://github.com/sappelhoff/eeg_positions/pull/52)).
 The models used for these four changes include Claude Opus and Gemini Flash (3.7 and 3.8).
+
+Clemens Brunner used Claude Sonnet to edit the documentation text ([#43](https://github.com/sappelhoff/eeg_positions/pull/43)) and to correct a badge in the README ([#44](https://github.com/sappelhoff/eeg_positions/pull/44)).
 
 Chen-Yang Su contributed a correction to the order of returned electrodes ([#54](https://github.com/sappelhoff/eeg_positions/pull/54)).
 Gemini 4 Neon in Google Antigravity found the error and wrote the correction and its test; Claude Opus 5.5 in Claude Code wrote the changelog, author, and citation entries and merged the main branch.
@@ -137,7 +141,7 @@ The author declares no conflict of interest.
 
 # Acknowledgements
 
-We thank Clemens Brunner for contributions to the package and for integrating the computed positions into MNE-Python, Robert Oostenveld for publishing and documenting electrode positions, Ed Williams and the Mathematics Stack Exchange user "Nominal Animal" for help with the geometry, and Martin Bleichner for providing the cEEGrid coordinates.
+We thank Clemens Brunner for contributions to the package and for integrating the computed positions into MNE-Python, Chen-Yang Su for correcting the order of returned electrodes, Robert Oostenveld for publishing and documenting electrode positions, Ed Williams and the Mathematics Stack Exchange user "Nominal Animal" for help with the geometry, and Martin Bleichner for providing the cEEGrid coordinates.
 This work received no financial support.
 
 # References
