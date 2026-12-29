@@ -137,6 +137,15 @@ def test_find_point_at_fraction_short_arc_of_rounded_points(p1, p2, p3):
     np.testing.assert_allclose(end, p3, atol=2e-4)
 
 
+def test_find_point_at_fraction_almost_closed_circle_of_rounded_points():
+    """Test that an arc of 359.5 degrees is accurate although p1 and p3 are close."""
+    p1 = (-0.4332, 0.7585, -0.4867)
+    p2 = (-0.7817, -0.4031, -0.4759)
+    p3 = (-0.4393, 0.7531, -0.4899)
+    mid = find_point_at_fraction(p1, p2, p3, frac=0.5)
+    np.testing.assert_allclose(mid, (0.4363, -0.7558, 0.4883), atol=2e-3)
+
+
 def test_get_coords_on_circle():
     """Test center placement and step validation in _get_coords_on_circle."""
     coords = np.asarray(_get_coords_on_circle(cx=2.0, cy=-1.0, r=1.0, steps=90))

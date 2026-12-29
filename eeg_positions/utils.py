@@ -110,12 +110,17 @@ def find_point_at_fraction(p1, p2, p3, frac):
     zc = d * zn
 
     # On very short rounded arcs, rounding noise perturbs point norms relative to the
-    # chord so d * n_hat is no longer equidistant from p1, p2, p3; use their planar
+    # chords, so d * n_hat is no longer equidistant from p1, p2, p3; use their planar
     # circumcenter instead.
     r1 = np.sqrt((x1 - xc) ** 2 + (y1 - yc) ** 2 + (z1 - zc) ** 2)
     r2 = np.sqrt((x2 - xc) ** 2 + (y2 - yc) ** 2 + (z2 - zc) ** 2)
     r3 = np.sqrt((x3 - xc) ** 2 + (y3 - yc) ** 2 + (z3 - zc) ** 2)
-    chord = np.sqrt(x13**2 + y13**2 + z13**2)
+    # p1 and p3 are also close to each other on an almost closed circle, so use the
+    # longest of the three chords.
+    chord = max(
+        np.linalg.norm(v)
+        for v in ((x12, y12, z12), (x13, y13, z13), (x3 - x2, y3 - y2, z3 - z2))
+    )
     if max(r1, r2, r3) - min(r1, r2, r3) > 1e-3 * chord:
         a = np.array([x12, y12, z12], dtype=float)
         b = np.array([x13, y13, z13], dtype=float)

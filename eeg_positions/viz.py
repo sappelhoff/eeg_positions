@@ -235,8 +235,10 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
     Fpz-T8-Oz-T7 contour, drawn at the radius of the electrodes on it. It is left
     out if these electrodes are on or outside the outer circle, or if their radii
     differ. If `coords` has none of these electrodes, the circle is drawn where
-    :func:`get_elec_coords` places the contour by default, unless electrodes on the
-    Nz-T10-Iz-T9 contour or landmarks show that they are not on the outer circle.
+    :func:`get_elec_coords` places the contour by default, unless other electrodes
+    show that `coords` has a different equator: electrodes on the Nz-T10-Iz-T9 contour
+    or landmarks that are not on the outer circle, or cEEGrid electrodes that are not
+    at their default positions.
 
     """
     # input check
