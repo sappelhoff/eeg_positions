@@ -12,6 +12,9 @@ on:
   schedule:
     - cron: "0 4 * * MON"
 
+permissions:
+  contents: read
+
 jobs:
   test:
     strategy:
@@ -47,7 +50,9 @@ jobs:
       uses: actions/cache@v6
       with:
         path: ~/mne_data
-        key: v-0-${{ hashFiles('pyproject.toml') }}
+        key: mne-data-v1
+        restore-keys: |
+          mne-data-
 
     - name: Install dependencies
       run: |
@@ -63,7 +68,7 @@ jobs:
         mne sys_info
 
     - name: Check formatting
-      if: matrix.platform == 'ubuntu-latest'
+      if: matrix.platform == 'ubuntu-latest' && matrix.python-version == '3.14'
       run: |
         pre-commit run --all-files
 

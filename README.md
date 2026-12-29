@@ -59,3 +59,7 @@ For more information, please see
 If you find this repository useful and want to cite it in your work, please go
 to the [Zenodo record](https://doi.org/10.5281/zenodo.3718568) and obtain the
 appropriate citation from the *"Cite as"* section there.
+
+## License
+
+`eeg_positions` is released under the [MIT License](LICENSE).
