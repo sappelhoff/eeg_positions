@@ -4,7 +4,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from eeg_positions.compute import get_alias_mapping
 from eeg_positions.config import (
+    CEEGRID_SPHERICAL,
     LANDMARKS,
     RADIUS_INNER_CONTOUR,
     horizontal_Fpz_T7_Oz,
@@ -173,7 +175,25 @@ def _get_radius_inner_circle(coords):
 
     nz_contour = horizontal_Nz_T10_Iz + horizontal_Nz_T9_Iz + LANDMARKS
     nz_radii = radii[coords["label"].isin(nz_contour)].dropna()
-    return RADIUS_INNER_CONTOUR if np.allclose(nz_radii, 1, atol=0.01) else None
+    if len(nz_radii) > 0:
+        return RADIUS_INNER_CONTOUR if np.allclose(nz_radii, 1, atol=0.01) else None
+
+    alias_mapping = get_alias_mapping()
+    canonical = coords["label"].map(lambda lbl: alias_mapping.get(lbl, lbl))
+    ceegrid_mask = canonical.isin(CEEGRID_SPHERICAL) & radii.notna()
+    if ceegrid_mask.any():
+        expected = canonical[ceegrid_mask].map(
+            lambda lbl: np.tan(
+                np.deg2rad((abs(CEEGRID_SPHERICAL[lbl][0]) - 22.0) / 2.0)
+            )
+        )
+        return (
+            RADIUS_INNER_CONTOUR
+            if np.allclose(radii[ceegrid_mask], expected, atol=0.01)
+            else None
+        )
+
+    return RADIUS_INNER_CONTOUR
 
 
 def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
@@ -215,8 +235,10 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
     Fpz-T8-Oz-T7 contour, drawn at the radius of the electrodes on it. It is left
     out if these electrodes are on or outside the outer circle, or if their radii
     differ. If `coords` has none of these electrodes, the circle is drawn where
-    :func:`get_elec_coords` places the contour by default, unless electrodes on the
-    Nz-T10-Iz-T9 contour or landmarks show that they are not on the outer circle.
+    :func:`get_elec_coords` places the contour by default, unless other electrodes
+    show that `coords` has a different equator: electrodes on the Nz-T10-Iz-T9 contour
+    or landmarks that are not on the outer circle, or cEEGrid electrodes that are not
+    at their default positions.
 
     """
     # input check
@@ -254,6 +276,12 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
 
         if not coords.empty:
             xyz = coords[["x", "y", "z"]].astype(float).to_numpy().T
+            finite = xyz[np.isfinite(xyz)]
+            if finite.size and np.abs(finite).max() > 1.0:
+                max_extent = float(np.abs(finite).max()) * 1.15
+                ax.set_xlim((-max_extent, max_extent))
+                ax.set_ylim((-max_extent, max_extent))
+                ax.set_zlim((-max_extent, max_extent))
             ax.scatter3D(*xyz, **scatter_settings)
         for _, row in coords.iterrows():
             ax.text(row["x"], row["y"], row["z"], row["label"], **text_settings)

@@ -25,19 +25,19 @@ from eeg_positions.utils import (
 
 
 def get_alias_mapping():
-    """Get a mapping from electrode names to their aliases.
+    """Get a mapping from alias names to their canonical electrode names.
 
     Some electrode positions have multiple names (aliases), depending
     on the convention that was used to name them.
-    With this function, electrodes that are typically not part of the
-    10-20, 10-10, or 10-05 namespace are mapped to their alias within
-    these systems.
+    With this function, aliases that are typically not part of the
+    10-20, 10-10, or 10-05 namespace are mapped to their canonical name
+    within these systems (or within the cEEGrid system).
 
     Returns
     -------
     alias_mapping : dict
-        A dictionary mapping each electrode name to its alias, a str.
-        The keys are electrode names that are *not* in the 10-05
+        A dictionary mapping each alias name to its canonical electrode name, a str.
+        The keys are alias names that are *not* in the 10-05
         namespace. The values are names in the 10-05 namespace, or
         canonical cEEGrid names like ``"ceegrid_L01"``.
         However, see also "Notes" below.
@@ -48,7 +48,7 @@ def get_alias_mapping():
     corresponding position. For example "A1" corresponds to the
     "LPA" position with some (x, y, z) offset in the coordinate
     system. These positions are returned with a mapping like:
-    ``{"name": "alias+(x, y, z)"}``.
+    ``{"alias": "name+(x, y, z)"}``.
     "A1" and "A2" lie slightly outside the ear points (LPA and RPA).
     They are not at the height of the earlobe, which is lower.
 
@@ -382,7 +382,9 @@ def get_elec_coords(
 
     if elec_names is None:
         elec_names = []
-    elif not isinstance(elec_names, list):
+    elif not isinstance(elec_names, list) or not all(
+        isinstance(name, str) for name in elec_names
+    ):
         raise ValueError("`elec_names` must be a list of str or None.")
     elif len(elec_names) == 0:
         raise ValueError(
@@ -417,16 +419,19 @@ def get_elec_coords(
 
     # check that one position is not specified twice
     alias_mapping = get_alias_mapping()
-    used_aliases = []
+    used_canonical = {}
     for name in elec_names:
         if name in alias_mapping:
-            alias = alias_mapping[name]
-            if alias in elec_names or alias in used_aliases:
+            canonical = alias_mapping[name]
+            other = (
+                canonical if canonical in elec_names else used_canonical.get(canonical)
+            )
+            if other is not None:
                 raise ValueError(
                     f"You specified the same electrode position using two aliases: "
-                    f"{name}, {alias}. Remove one of them from `elec_names`."
+                    f"{name}, {other}. Remove one of them from `elec_names`."
                 )
-            used_aliases.append(alias)
+            used_canonical[canonical] = name
 
     # calculate positions
     # -------------------

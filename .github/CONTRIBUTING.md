@@ -58,7 +58,15 @@ From the project root, call:
 
 ### Building the documentation
 
-The documentation can be built using [Sphinx](https://www.sphinx-doc.org).
+The documentation can be built locally with [Sphinx](https://www.sphinx-doc.org)
+after installing the development (or `docs`) dependencies:
+
+```Shell
+make -C docs/ html
+```
+
+The 3D gallery examples download MNE-Python's `fsaverage` dataset on first run
+and require a display (or a headless display such as `xvfb-run` on Linux).
 
 The publicly accessible documentation is built and hosted by
 [Read the Docs](https://readthedocs.org/).

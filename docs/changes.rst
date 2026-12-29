@@ -6,7 +6,10 @@ Changelog
 
 Current (unreleased)
 --------------------
-- document how sources differ in the electrodes of the 10–20, 10–10, and 10–05 systems, and list projects that use the package, by `Stefan Appelhoff`_ (:github:`#68`)
+- document how sources differ in the electrodes of the 10–20, 10–10, and 10–05 systems, and list projects that use the package, by `Stefan Appelhoff`_ (:github:`#68`, :github:`#70`)
+- :func:`eeg_positions.find_point_at_fraction` rejects NaN, infinite, and complex inputs and fixes rounding wrap-around on very short arcs, by `Stefan Appelhoff`_ (:github:`#70`)
+- :func:`eeg_positions.plot_coords` omits the inner circle on 2D ``"Fpz-T8-Oz-T7"`` cEEGrid plots without landmarks and expands 3D axis limits beyond the unit sphere when needed, by `Stefan Appelhoff`_ (:github:`#70`)
+- :func:`eeg_positions.get_elec_coords` validates string entries in ``elec_names`` and reports the colliding input names on duplicate aliases, by `Stefan Appelhoff`_ (:github:`#70`)
 
 2.2.0 (2026-12-25)
 ------------------

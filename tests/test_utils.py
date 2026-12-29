@@ -6,6 +6,7 @@ import pytest
 
 from eeg_positions.utils import (
     _add_points_along_contour,
+    _get_coords_on_circle,
     _stereographic_projection,
     find_point_at_fraction,
 )
@@ -28,6 +29,26 @@ def test_find_point_at_fraction():
     # Assert error when equal points
     with pytest.raises(ValueError):
         find_point_at_fraction(p1, p1, p3, frac=0.5)
+
+    # Assert error when the input is not finite or is complex
+    for bad in (np.nan, np.inf, -np.inf):
+        with pytest.raises(ValueError, match="NaN, infinity, or complex"):
+            find_point_at_fraction((bad, 0.0, 0.0), p2, p3, frac=0.5)
+        with pytest.raises(ValueError, match="NaN, infinity, or complex"):
+            find_point_at_fraction(p1, (bad, 0.0, 0.0), p3, frac=0.5)
+        with pytest.raises(ValueError, match="NaN, infinity, or complex"):
+            find_point_at_fraction(p1, p2, (bad, 0.0, 0.0), frac=0.5)
+        with pytest.raises(ValueError, match="NaN, infinity, or complex"):
+            find_point_at_fraction(p1, p2, p3, frac=bad)
+    with pytest.raises(ValueError, match="NaN, infinity, or complex"):
+        find_point_at_fraction(p1, p2, p3, frac=0.5 + 1j)
+    with pytest.raises(ValueError, match="NaN, infinity, or complex"):
+        find_point_at_fraction((1.0 + 0j, 0.0, 0.0), p2, p3, frac=0.5)
+
+    # 1D array frac remains supported
+    pts = find_point_at_fraction(p1, p2, p3, frac=np.array([0.0, 0.5, 1.0]))
+    np.testing.assert_allclose(pts[0], [1.0, 0.0, -1.0], atol=1e-4)
+    np.testing.assert_allclose(pts[2], [0.0, 1.0, 0.0], atol=1e-4)
 
     # Test some extreme fractions
     point = find_point_at_fraction(p1, p2, p3, frac=1.5)
@@ -91,15 +112,55 @@ def test_find_point_at_fraction_p2_opposite_p1(p2):
             (-0.8060, 0.0133, -0.5917),
             (-0.8060, 0.0132, -0.5917),
         ),
+        # sub-degree rounded arcs where origin projection wraps ~360 degrees
+        (
+            (-0.8771, -0.2075, -0.4333),
+            (-0.8771, -0.2075, -0.4332),
+            (-0.8770, -0.2078, -0.4332),
+        ),
+        (
+            (-0.1973, 0.9783, -0.0625),
+            (-0.1976, 0.9783, -0.0626),
+            (-0.1977, 0.9783, -0.0626),
+        ),
+        # almost evenly spaced points, where rounding reverses the normal vector
+        (
+            (-0.9334, 0.3357, -0.1269),
+            (-0.9332, 0.3358, -0.1281),
+            (-0.9330, 0.3359, -0.1293),
+        ),
     ],
 )
 def test_find_point_at_fraction_short_arc_of_rounded_points(p1, p2, p3):
-    """Test that a short arc is not reversed when its points are rounded."""
+    """Test that a short rounded arc stays short and reaches p3 at frac=1."""
     point = find_point_at_fraction(p1, p2, p3, frac=0.25)
-    # a short arc is close to a straight line
     np.testing.assert_allclose(
         point, np.average([p1, p3], axis=0, weights=[3, 1]), atol=2e-3
     )
+    mid = find_point_at_fraction(p1, p2, p3, frac=0.5)
+    np.testing.assert_allclose(mid, np.average([p1, p3], axis=0), atol=2e-3)
+    end = find_point_at_fraction(p1, p2, p3, frac=1.0)
+    np.testing.assert_allclose(end, p3, atol=2e-4)
+
+
+def test_find_point_at_fraction_almost_closed_circle_of_rounded_points():
+    """Test that an arc of 359.5 degrees is accurate although p1 and p3 are close."""
+    p1 = (-0.4332, 0.7585, -0.4867)
+    p2 = (-0.7817, -0.4031, -0.4759)
+    p3 = (-0.4393, 0.7531, -0.4899)
+    mid = find_point_at_fraction(p1, p2, p3, frac=0.5)
+    np.testing.assert_allclose(mid, (0.4363, -0.7558, 0.4883), atol=2e-3)
+
+
+def test_get_coords_on_circle():
+    """Test center placement and step validation in _get_coords_on_circle."""
+    coords = np.asarray(_get_coords_on_circle(cx=2.0, cy=-1.0, r=1.0, steps=90))
+    expected = np.array([[2.0, 0.0], [3.0, -1.0], [2.0, -2.0], [1.0, -1.0]])
+    np.testing.assert_allclose(coords, expected, atol=1e-5)
+
+    for bad_steps in (0, -5, 0.5, 2.5):
+        with pytest.raises(ValueError, match="positive integer"):
+            _get_coords_on_circle(steps=bad_steps)
 
 
 def test_add_points_along_contour():
@@ -123,10 +184,20 @@ def test_add_points_along_contour():
 
 def test_stereographic_projection():
     """Test the stereographic projection."""
-    data = {"label": ["Cz", "Nz"], "x": [0, 0], "y": [0, 1], "z": [1, 0]}
+    data = {
+        "label": ["Cz", "Nz", "mid"],
+        "x": [0.0, 0.0, 0.6],
+        "y": [0.0, 1.0, 0.0],
+        "z": [1.0, 0.0, 0.8],
+    }
     df = pd.DataFrame(data)
 
-    # We know where Cz and Nz should be in 2D:
     xs, ys = _stereographic_projection(df["x"], df["y"], df["z"])
-    np.testing.assert_allclose(xs, np.array((0, 0)))
-    np.testing.assert_allclose(ys, np.array((0, 1)))
+    np.testing.assert_allclose(xs, np.array((0.0, 0.0, 0.6 / 1.8)))
+    np.testing.assert_allclose(ys, np.array((0.0, 1.0, 0.0)))
+
+    xs_scaled, ys_scaled = _stereographic_projection(
+        df["x"], df["y"], df["z"], scale=2.0
+    )
+    np.testing.assert_allclose(xs_scaled, np.array((0.0, 0.0, 0.6 / 2.8)))
+    np.testing.assert_allclose(ys_scaled, np.array((0.0, 0.5, 0.0)))

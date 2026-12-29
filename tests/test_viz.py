@@ -22,8 +22,22 @@ def test_plot_spherical_head():
 
 
 def test_plot_2d_head():
-    """Very basic test whether calling the function throws an error."""
+    """Test nose orientation and axis visibility in _plot_2d_head."""
     fig, ax = _plot_2d_head()
+    nose_tips = [
+        (float(line.get_xdata()[-1]), float(line.get_ydata()[-1]))
+        for line in ax.lines
+        if len(line.get_xdata()) == 2
+    ]
+    assert len(nose_tips) == 2
+    for x_tip, y_tip in nose_tips:
+        np.testing.assert_allclose((x_tip, y_tip), (0.0, 1.1))
+    assert not ax.axison
+    plt.close(fig)
+
+    fig, ax = _plot_2d_head(show_axis=True)
+    assert ax.axison
+    plt.close(fig)
 
 
 def test_plot_coords():
@@ -47,6 +61,25 @@ def test_plot_coords():
     fig, ax = plot_coords(coords_ceegrid_2d)
     # Check that 2D limits expand to fit sub-equatorial cEEGrid electrodes
     assert ax.get_xlim()[1] > 1.4
+    plt.close(fig)
+
+    # Check that 2D limits expand along y for sub-equatorial Nz/Iz
+    coords_nz_iz = get_elec_coords(
+        elec_names=["Nz", "Iz"], dim="2d", equator="Fpz-T8-Oz-T7"
+    )
+    fig, ax = plot_coords(coords_nz_iz)
+    max_y = coords_nz_iz["y"].abs().max()
+    assert ax.get_ylim()[0] < -max_y
+    assert ax.get_ylim()[1] > max_y
+    plt.close(fig)
+
+    # Check that 3D limits expand when electrodes lie beyond the unit sphere
+    coords_a1_a2 = get_elec_coords(elec_names=["A1", "A2", "Cz"], dim="3d")
+    fig, ax = plot_coords(coords_a1_a2)
+    max_x = coords_a1_a2["x"].abs().max()
+    assert ax.get_xlim3d()[0] < -max_x
+    assert ax.get_xlim3d()[1] > max_x
+    plt.close(fig)
 
 
 def test_plot_coords_2d_positions():
@@ -138,7 +171,7 @@ def _get_circle_radii(coords):
 
 
 @pytest.mark.parametrize("drop_landmarks", [True, False])
-@pytest.mark.parametrize("system", ["1020", "1010", "1005"])
+@pytest.mark.parametrize("system", ["1020", "1010", "1005", "ceegrid"])
 def test_plot_coords_inner_circle(system, drop_landmarks):
     """Test that the inner circle is only drawn where it is a contour."""
     kwargs = dict(system=system, drop_landmarks=drop_landmarks)
@@ -148,6 +181,20 @@ def test_plot_coords_inner_circle(system, drop_landmarks):
     np.testing.assert_allclose(radii, [inner, 1], atol=1e-3)
     radii = _get_circle_radii(get_elec_coords(equator="Fpz-T8-Oz-T7", **kwargs))
     assert radii == [1]
+
+
+def test_plot_coords_inner_circle_ceegrid_aliases():
+    """Test cEEGrid alias labels select the right inner circle per equator."""
+    coords_nz = get_elec_coords(
+        elec_names=["L01", "R08"], dim="2d", equator="Nz-T10-Iz-T9"
+    )
+    np.testing.assert_allclose(
+        _get_circle_radii(coords_nz), [RADIUS_INNER_CONTOUR, 1], atol=1e-3
+    )
+    coords_fpz = get_elec_coords(
+        elec_names=["L01", "R08"], dim="2d", equator="Fpz-T8-Oz-T7"
+    )
+    assert _get_circle_radii(coords_fpz) == [1]
 
 
 @pytest.mark.parametrize("elec_names", [["T8"], ["Nz"], ["LPA"], ["Cz", "Iz", "C3"]])

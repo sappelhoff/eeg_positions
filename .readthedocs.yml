@@ -40,11 +40,9 @@ build:
       - wget -O mne_data.zip https://nightly.link/sappelhoff/eeg_positions/workflows/python-test/main/mne-data-artifact.zip || true
       - unzip mne_data.zip -d ~/mne_data || true
     pre_build:
-      - export DISPLAY=:99.0
       - which Xvfb
       - Xvfb :99 -screen 0 1024x768x24 > /dev/null 2>&1 &
       - sleep 30
-      - export PYVISTA_OFF_SCREEN=true
     post_build:
       - tree ~/mne_data || true
 
