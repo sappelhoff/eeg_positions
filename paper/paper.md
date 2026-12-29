@@ -127,12 +127,12 @@ Both changes were also reviewed with Gemini 4 Neon.
 Claude Code (models Claude Opus 5.6 and Claude Sonnet 5.6) then reviewed the whole package.
 It corrected defects in input handling and plotting and extended the tests ([#59](https://github.com/sappelhoff/eeg_positions/pull/59), [#61](https://github.com/sappelhoff/eeg_positions/pull/61), [#65](https://github.com/sappelhoff/eeg_positions/pull/65)), rewrote the central function `get_elec_coords` to make it faster and easier to read, without changing any position ([#62](https://github.com/sappelhoff/eeg_positions/pull/62)), revised the documentation ([#63](https://github.com/sappelhoff/eeg_positions/pull/63), [#66](https://github.com/sappelhoff/eeg_positions/pull/66)), completed the list of 10-10 electrodes, as the author decided ([#64](https://github.com/sappelhoff/eeg_positions/pull/64)), and wrote four examples ([#57](https://github.com/sappelhoff/eeg_positions/pull/57), [#58](https://github.com/sappelhoff/eeg_positions/pull/58), [#60](https://github.com/sappelhoff/eeg_positions/pull/60)).
 Each of these changes was reviewed by a separate AI agent.
-Claude Code (model Claude Opus 5.6) also prepared the release of version 2.2.0 and then extended the documentation ([#68](https://github.com/sappelhoff/eeg_positions/pull/68)).
+Claude Code (model Claude Opus 5.6) also prepared the release of version 2.2.0 and then extended the documentation and an input check ([#68](https://github.com/sappelhoff/eeg_positions/pull/68), [#70](https://github.com/sappelhoff/eeg_positions/pull/70)).
 
 The author made the core design decisions, read every AI-written change before merging it, and ran the tests.
 
 **Paper.**
-Claude Code (models Claude Opus 5.5 and Claude Opus 5.6) was used to supplement the author's research on related work, to write the scripts for the comparison in \autoref{fig:comparison}, and to draft this manuscript.
+Claude Code (models Claude Opus 5.5 and Claude Opus 5.6) was used to supplement the author's research on related work and users, to write the scripts for the comparison in \autoref{fig:comparison}, and to draft this manuscript.
 The author read and edited the whole text, opened each reference to check that it supports the statement it is cited for, re-ran and read the comparison scripts, and checked the statements about other tools.
 
 # Conflict of interest
