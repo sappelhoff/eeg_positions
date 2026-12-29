@@ -28,6 +28,12 @@ def find_point_at_fraction(p1, p2, p3, frac):
         The x, y, z cartesian coordinates of the point at fraction,
         rounded to 4 decimals.
 
+    Raises
+    ------
+    ValueError
+        If `p1`, `p2`, `p3`, or `frac` contain NaN, infinity, or complex values,
+        or if `p1`, `p2`, and `p3` are collinear or share coordinates.
+
     Notes
     -----
     The assumptions of this function require `p1`, `p2` and `p3` to be
@@ -57,9 +63,12 @@ def find_point_at_fraction(p1, p2, p3, frac):
     array([0.5878, 0.    , 0.809 ])
 
     """
-    if not np.all(np.isfinite([*p1, *p2, *p3, frac])):
+    if any(
+        np.iscomplexobj(v) or not np.all(np.isfinite(v)) for v in (p1, p2, p3, frac)
+    ):
         raise ValueError(
-            "`p1`, `p2`, `p3`, and `frac` must not contain NaN or infinity."
+            "`p1`, `p2`, `p3`, and `frac` must not contain NaN, infinity, "
+            "or complex values."
         )
 
     # Unpack the point tuples
@@ -80,7 +89,8 @@ def find_point_at_fraction(p1, p2, p3, frac):
     yn = z12 * x13 - x12 * z13
     zn = x12 * y13 - y12 * x13
 
-    n = np.sqrt(xn**2 + yn**2 + zn**2)
+    n_sq = xn**2 + yn**2 + zn**2
+    n = np.sqrt(n_sq)
 
     if n <= 0.0:
         raise ValueError("Points are either collinear or share the same coordinates.")
@@ -98,6 +108,22 @@ def find_point_at_fraction(p1, p2, p3, frac):
     xc = d * xn
     yc = d * yn
     zc = d * zn
+
+    # On very short rounded arcs, rounding noise perturbs point norms relative to the
+    # chord so d * n_hat is no longer equidistant from p1, p2, p3; use their planar
+    # circumcenter instead.
+    r1 = np.sqrt((x1 - xc) ** 2 + (y1 - yc) ** 2 + (z1 - zc) ** 2)
+    r2 = np.sqrt((x2 - xc) ** 2 + (y2 - yc) ** 2 + (z2 - zc) ** 2)
+    r3 = np.sqrt((x3 - xc) ** 2 + (y3 - yc) ** 2 + (z3 - zc) ** 2)
+    chord = np.sqrt(x13**2 + y13**2 + z13**2)
+    if max(r1, r2, r3) - min(r1, r2, r3) > 1e-3 * chord:
+        a = np.array([x12, y12, z12], dtype=float)
+        b = np.array([x13, y13, z13], dtype=float)
+        cross = np.array([xn * n, yn * n, zn * n], dtype=float)
+        center = np.array([x1, y1, z1], dtype=float) + (
+            np.dot(a, a) * np.cross(b, cross) + np.dot(b, b) * np.cross(cross, a)
+        ) / (2.0 * n_sq)
+        xc, yc, zc = float(center[0]), float(center[1]), float(center[2])
 
     # Construct a 2D coordinate system with the unit circle corresponding
     # to the above circle with first axis towards p1:
@@ -198,19 +224,15 @@ def _get_coords_on_circle(cx=0, cy=0, r=1, steps=180 / 20):
         Nested list of points: ``[[x1, y1], [x2, y2], ...]``.
 
     """
-    # Make sure we are dealing with integer steps
-    assert steps / int(steps) == 1.0
+    if isinstance(steps, bool) or steps <= 0 or steps != int(steps):
+        raise ValueError("`steps` must be a positive integer.")
     steps = int(steps)
 
     coords = []
     for a in np.arange(0, 360, steps):
-        x = cx + r * np.cos(np.deg2rad(a))
-        y = cy + r * np.sin(np.deg2rad(a))
-        coords.append([x, y])
-
-    # Exchange x and y so that 0 degree is top of circle
-    # also round off
-    coords = [[round(y, 5), round(x, 5)] for x, y in coords]  # noqa
+        x = cx + r * np.sin(np.deg2rad(a))
+        y = cy + r * np.cos(np.deg2rad(a))
+        coords.append([round(x, 5), round(y, 5)])
 
     return coords
 

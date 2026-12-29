@@ -144,10 +144,12 @@ def test_ceegrid_alias_mapping():
     match = "You specified the same electrode position using two aliases"
     with pytest.raises(ValueError, match=match):
         get_elec_coords(elec_names=["L01", "ceegrid_L01"])
-    with pytest.raises(ValueError, match=match):
+    with pytest.raises(ValueError, match=r"L1, L01"):
         get_elec_coords(elec_names=["L01", "L1"])
-    with pytest.raises(ValueError, match=match):
+    with pytest.raises(ValueError, match=r"L04A, L04a"):
         get_elec_coords(elec_names=["L04a", "L04A"])
+    with pytest.raises(ValueError, match="`elec_names` must be a list of str or None."):
+        get_elec_coords(elec_names=[["Cz"]])
 
     # Test that elec_names input list is not mutated in place
     input_list = ["L01", "R08"]
