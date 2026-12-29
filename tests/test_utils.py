@@ -123,6 +123,12 @@ def test_find_point_at_fraction_p2_opposite_p1(p2):
             (-0.1976, 0.9783, -0.0626),
             (-0.1977, 0.9783, -0.0626),
         ),
+        # almost evenly spaced points, where rounding reverses the normal vector
+        (
+            (-0.9334, 0.3357, -0.1269),
+            (-0.9332, 0.3358, -0.1281),
+            (-0.9330, 0.3359, -0.1293),
+        ),
     ],
 )
 def test_find_point_at_fraction_short_arc_of_rounded_points(p1, p2, p3):
