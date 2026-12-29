@@ -152,6 +152,8 @@ These projects include positions computed with this package:
   `NeuroPlots.jl <https://github.com/JuliaNeuroscience/NeuroPlots.jl>`_, for plotting
 - the Julia package `NeuroAnalyzer.jl <https://github.com/JuliaHealth/NeuroAnalyzer.jl>`_,
   for analyzing recordings
+- `MEDUSA <https://doi.org/10.1016/j.cmpb.2023.107357>`_, a Python ecosystem for
+  brain–computer interface research
 - the R package `diegr <https://cran.r-project.org/package=diegr>`_, for interactive
   graphics; it takes the positions from MNE-Python
 
@@ -159,6 +161,7 @@ Published work that uses the positions includes
 `Wagh and Varatharajah (2020) <https://proceedings.mlr.press/v136/wagh20a.html>`_, whose
 method is also an `example in the Deep Graph Library
 <https://github.com/dmlc/dgl/tree/master/examples/pytorch/eeg-gcnn>`_,
+`Corsi et al. (2022) <https://doi.org/10.1109/TBME.2022.3154885>`_,
 `Oku et al. (2022) <https://doi.org/10.3389/fncom.2022.975743>`_,
 `Kim et al. (2025, preprint) <https://doi.org/10.2139/ssrn.5106100>`_, and
 `Leland et al. (2025) <https://doi.org/10.12688/f1000research.163302.1>`_.

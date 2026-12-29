@@ -64,7 +64,7 @@ We built a separate package because the derivation is useful independently of an
 
 \autoref{fig:comparison} compares the computed positions with three published spherical sources.
 The computed positions agree with the "sphere1" coordinates by @oostenveld2006 to within 0.05° for all 336 shared 10-05 labels, which independently validates the implementation for the equator through Fpz, T8, Oz, and T7.
-The other two sources differ from the computed positions by up to 7.5° (EEGLAB) and 13.5° (BBCI) for 10-10 electrodes.
+The other two sources differ from the computed positions by up to about 7.5° (EEGLAB) and 13.5° (BBCI) for 10-10 electrodes.
 For example, the 10-20 rules place F7 at 30% of the way from Fpz to Oz along the side of the head, which is 54° on the sphere, whereas the BBCI grid places it at 45°.
 These differences reflect other modeling choices and are not necessarily errors, but they are invisible to anyone who only sees the electrode name.
 
@@ -127,7 +127,7 @@ Both changes were also reviewed with Gemini 4 Neon.
 Claude Code (models Claude Opus 5.6 and Claude Sonnet 5.6) then reviewed the whole package.
 It corrected defects in input handling and plotting and extended the tests ([#59](https://github.com/sappelhoff/eeg_positions/pull/59), [#61](https://github.com/sappelhoff/eeg_positions/pull/61), [#65](https://github.com/sappelhoff/eeg_positions/pull/65)), rewrote the central function `get_elec_coords` to make it faster and easier to read, without changing any position ([#62](https://github.com/sappelhoff/eeg_positions/pull/62)), revised the documentation ([#63](https://github.com/sappelhoff/eeg_positions/pull/63), [#66](https://github.com/sappelhoff/eeg_positions/pull/66)), completed the list of 10-10 electrodes, as the author decided ([#64](https://github.com/sappelhoff/eeg_positions/pull/64)), and wrote four examples ([#57](https://github.com/sappelhoff/eeg_positions/pull/57), [#58](https://github.com/sappelhoff/eeg_positions/pull/58), [#60](https://github.com/sappelhoff/eeg_positions/pull/60)).
 Each of these changes was reviewed by a separate AI agent.
-Claude Code (model Claude Opus 5.6) also prepared the release of version 2.2.0 and then extended the documentation and an input check ([#68](https://github.com/sappelhoff/eeg_positions/pull/68), [#70](https://github.com/sappelhoff/eeg_positions/pull/70)).
+Claude Code (model Claude Opus 5.6) also prepared the release of version 2.2.0, added the paper workflow ([#67](https://github.com/sappelhoff/eeg_positions/pull/67)), and extended the documentation and input checks ([#68](https://github.com/sappelhoff/eeg_positions/pull/68), [#70](https://github.com/sappelhoff/eeg_positions/pull/70)); Gemini 4 models (Carbon, Neon, and Helium) in OpenCode then independently reviewed the repository and analyses and implemented the follow-up fixes in [#70](https://github.com/sappelhoff/eeg_positions/pull/70).
 
 The author made the core design decisions, read every AI-written change before merging it, and ran the tests.
 
