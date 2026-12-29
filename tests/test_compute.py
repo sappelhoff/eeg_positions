@@ -177,9 +177,52 @@ def test_ceegrid_unit_sphere_and_symmetry():
         for ch in ["01", "02", "03", "04", "04a", "04b", "05", "06", "07", "08"]:
             row_l = coords[coords["label"] == f"ceegrid_L{ch}"].iloc[0]
             row_r = coords[coords["label"] == f"ceegrid_R{ch}"].iloc[0]
+            assert row_l["x"] < 0
+            assert row_r["x"] > 0
             assert np.isclose(row_r["x"], -row_l["x"])
             assert np.isclose(row_r["y"], row_l["y"])
             assert np.isclose(row_r["z"], row_l["z"])
+
+        # Anterior-posterior orientation around the ear
+        by_label = coords.set_index("label")
+        assert by_label.loc["ceegrid_L01", "y"] > 0
+        assert by_label.loc["ceegrid_L02", "y"] > 0
+        assert by_label.loc["ceegrid_L04a", "y"] < 0
+        assert by_label.loc["ceegrid_L06", "y"] < 0
+
+    # Default Nz equator places the cEEGrid higher in z than the Fpz equator
+    coords_nz = get_elec_coords(
+        system="ceegrid", drop_landmarks=True, dim="3d", equator="Nz-T10-Iz-T9"
+    )
+    coords_fpz = get_elec_coords(
+        system="ceegrid", drop_landmarks=True, dim="3d", equator="Fpz-T8-Oz-T7"
+    )
+    assert coords_nz["z"].mean() > coords_fpz["z"].mean() + 0.1
+
+
+@pytest.mark.parametrize("equator", ["Nz-T10-Iz-T9", "Fpz-T8-Oz-T7"])
+def test_anatomical_hemisphere_and_axis_signs(equator):
+    """Test left/right hemisphere and anterior/posterior sign invariants."""
+    coords = get_elec_coords(
+        system="1005", drop_landmarks=True, dim="3d", equator=equator
+    ).set_index("label")
+    for label, row in coords.iterrows():
+        digits = "".join(ch for ch in label if ch.isdigit())
+        if digits:
+            if int(digits) % 2 == 1:
+                assert row["x"] < 0, f"{label} should be on left hemisphere"
+            else:
+                assert row["x"] > 0, f"{label} should be on right hemisphere"
+        else:
+            assert np.isclose(row["x"], 0.0, atol=1e-4), (
+                f"{label} should lie on midline"
+            )
+
+    assert coords.loc["Fpz", "y"] > 0
+    assert coords.loc["Fz", "y"] > 0
+    assert coords.loc["Oz", "y"] < 0
+    assert coords.loc["Pz", "y"] < 0
+    assert coords.loc["Cz", "z"] == 1.0
 
 
 def _angular_steps(coords, contour):

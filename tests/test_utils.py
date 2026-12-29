@@ -169,10 +169,20 @@ def test_add_points_along_contour():
 
 def test_stereographic_projection():
     """Test the stereographic projection."""
-    data = {"label": ["Cz", "Nz"], "x": [0, 0], "y": [0, 1], "z": [1, 0]}
+    data = {
+        "label": ["Cz", "Nz", "mid"],
+        "x": [0.0, 0.0, 0.6],
+        "y": [0.0, 1.0, 0.0],
+        "z": [1.0, 0.0, 0.8],
+    }
     df = pd.DataFrame(data)
 
-    # We know where Cz and Nz should be in 2D:
     xs, ys = _stereographic_projection(df["x"], df["y"], df["z"])
-    np.testing.assert_allclose(xs, np.array((0, 0)))
-    np.testing.assert_allclose(ys, np.array((0, 1)))
+    np.testing.assert_allclose(xs, np.array((0.0, 0.0, 0.6 / 1.8)))
+    np.testing.assert_allclose(ys, np.array((0.0, 1.0, 0.0)))
+
+    xs_scaled, ys_scaled = _stereographic_projection(
+        df["x"], df["y"], df["z"], scale=2.0
+    )
+    np.testing.assert_allclose(xs_scaled, np.array((0.0, 0.0, 0.6 / 2.8)))
+    np.testing.assert_allclose(ys_scaled, np.array((0.0, 0.5, 0.0)))
