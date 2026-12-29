@@ -92,13 +92,8 @@ The recommendation is for plotting, which only needs a head outline. Source mode
 needs a head model, and the electrodes should lie on its surface. For this, MNE-Python
 has another default sphere, 40 mm higher than the one for plotting. It fits the
 ``"Fpz-T8-Oz-T7"`` positions better, see the
-:ref:`MNE-Python example <sphx_glr_auto_examples_use_mne.py>`. These positions are also
-closer to electrodes measured on real heads: in two public datasets with 248 people, the
-mean distance was 8.3 instead of 9.9 mm
-(`LEMON <https://fcon_1000.projects.nitrc.org/indi/retro/MPI_LEMON.html>`_) and 7.5
-instead of 11.0 mm (`on008037 <https://github.com/nemarDatasets/on008037>`_). But a
-sphere is only a rough model of a head, so source modeling with either option is not
-very meaningful.
+:ref:`MNE-Python example <sphx_glr_auto_examples_use_mne.py>`. But a sphere is only a
+rough model of a head, so source modeling with either option is not very meaningful.
 Use measured positions instead, or, if you have none, a template on a :ref:`realistic
 head <sphx_glr_auto_examples_plot_on_realistic_head.py>`.
 

@@ -103,7 +103,7 @@ In the Julia ecosystem, the plotting packages [TopoPlots.jl](https://github.com/
 The analysis package NeuroAnalyzer.jl [@wysokinski2025] includes the 2D and 3D coordinates, and MEDUSA [@santamaria2023] the 3D coordinates.
 The R package [diegr](https://cran.r-project.org/package=diegr) includes the 3D coordinates through MNE-Python.
 
-The package has also been used directly in research: to position channels in a study of brain-to-brain coupling with functional near-infrared spectroscopy [@oku2022], as the source of default electrode coordinates in a tool for visualizing event-related potentials [@leland2025], in the published code of a method for brain-computer interfaces [@corsi2022], and in a preprint on removing eye artifacts [@kim2025].
+The package has also been used directly in research: to position channels in a study of brain-to-brain coupling with functional near-infrared spectroscopy [@oku2022], as the source of default electrode coordinates in a tool for visualizing event-related potentials [@leland2025], and in the published code of a method for brain-computer interfaces [@corsi2022] and of a [network](https://github.com/kuielab/EEGAdaNet) that removes eye artifacts [@kim2025].
 EEG-GCNN, a graph neural network for detecting neurological disease [@wagh2020], uses the coordinates to compute distances between electrodes, as does its implementation in the [Deep Graph Library](https://github.com/dmlc/dgl/tree/master/examples/pytorch/eeg-gcnn).
 Overall, a search of public GitHub repositories in December 2026 found at least 19 that use the code or the positions, among them the seven packages above.
 At least seven more list the package as a dependency.
@@ -119,21 +119,24 @@ The models used for these four changes include Claude Opus and Gemini Flash (3.7
 Clemens Brunner used Claude Sonnet to edit the documentation text ([#43](https://github.com/sappelhoff/eeg_positions/pull/43)) and to correct a badge in the README ([#44](https://github.com/sappelhoff/eeg_positions/pull/44)).
 
 Chen-Yang Su contributed a correction to the order of returned electrodes ([#54](https://github.com/sappelhoff/eeg_positions/pull/54)).
-Gemini 4 Neon in Google Antigravity found the error and wrote the correction and its test; Claude Opus 5.5 in Claude Code wrote the changelog, author, and citation entries and merged the main branch.
+Gemini 4 Neon in Google Antigravity found the error and wrote the correction and its test; Claude Opus 5.5 in Claude Code wrote the changelog, author, and citation entries.
 
-Claude Code (Anthropic; models Claude Opus 5.5 and Claude Opus 5.6) found and corrected a spacing error for the `Fpz-T8-Oz-T7` equator, which included regenerating the affected coordinate files ([#55](https://github.com/sappelhoff/eeg_positions/pull/55)), and updated the citation metadata, test configuration, and contributing guide ([#56](https://github.com/sappelhoff/eeg_positions/pull/56)).
-Both changes were also reviewed with Gemini 4 Neon.
+Claude Code (Anthropic; Claude Opus 5.5 and 5.6) found and corrected a spacing error for the `Fpz-T8-Oz-T7` equator, regenerated the affected coordinate files ([#55](https://github.com/sappelhoff/eeg_positions/pull/55)), and updated the citation metadata, test configuration, and contributing guide ([#56](https://github.com/sappelhoff/eeg_positions/pull/56)).
+Gemini 4 Neon also reviewed both changes.
 
-Claude Code (models Claude Opus 5.6 and Claude Sonnet 5.6) then reviewed the whole package.
-It corrected defects in input handling and plotting and extended the tests ([#59](https://github.com/sappelhoff/eeg_positions/pull/59), [#61](https://github.com/sappelhoff/eeg_positions/pull/61), [#65](https://github.com/sappelhoff/eeg_positions/pull/65)), rewrote the central function `get_elec_coords` to make it faster and easier to read, without changing any position ([#62](https://github.com/sappelhoff/eeg_positions/pull/62)), revised the documentation ([#63](https://github.com/sappelhoff/eeg_positions/pull/63), [#66](https://github.com/sappelhoff/eeg_positions/pull/66)), completed the list of 10-10 electrodes, as the author decided ([#64](https://github.com/sappelhoff/eeg_positions/pull/64)), and wrote four examples ([#57](https://github.com/sappelhoff/eeg_positions/pull/57), [#58](https://github.com/sappelhoff/eeg_positions/pull/58), [#60](https://github.com/sappelhoff/eeg_positions/pull/60)).
-Each of these changes was reviewed by a separate AI agent.
-Claude Code (model Claude Opus 5.6) also prepared the release of version 2.2.0, added the paper workflow ([#67](https://github.com/sappelhoff/eeg_positions/pull/67)), and extended the documentation and input checks ([#68](https://github.com/sappelhoff/eeg_positions/pull/68), [#70](https://github.com/sappelhoff/eeg_positions/pull/70)); Gemini 4 models (Carbon, Neon, and Helium) in OpenCode then independently reviewed the repository and analyses and implemented the follow-up fixes in [#70](https://github.com/sappelhoff/eeg_positions/pull/70).
+Claude Code (Claude Opus 5.6 and Sonnet 5.6) then reviewed the whole package.
+It corrected defects in input handling and plotting and extended the tests ([#59](https://github.com/sappelhoff/eeg_positions/pull/59), [#61](https://github.com/sappelhoff/eeg_positions/pull/61), [#65](https://github.com/sappelhoff/eeg_positions/pull/65)), made the central function `get_elec_coords` faster and easier to read without changing any position ([#62](https://github.com/sappelhoff/eeg_positions/pull/62)), revised the documentation ([#63](https://github.com/sappelhoff/eeg_positions/pull/63), [#66](https://github.com/sappelhoff/eeg_positions/pull/66)), completed the list of 10-10 electrodes, as the author decided ([#64](https://github.com/sappelhoff/eeg_positions/pull/64)), and wrote four examples ([#57](https://github.com/sappelhoff/eeg_positions/pull/57), [#58](https://github.com/sappelhoff/eeg_positions/pull/58), [#60](https://github.com/sappelhoff/eeg_positions/pull/60)).
+A separate AI agent reviewed each change.
+Claude Opus 5.6 also prepared version 2.2.0 and extended the paper workflow, documentation, and input checks ([#67](https://github.com/sappelhoff/eeg_positions/pull/67), [#68](https://github.com/sappelhoff/eeg_positions/pull/68), [#70](https://github.com/sappelhoff/eeg_positions/pull/70)).
+Gemini (4 Carbon, 4 Neon, and Helium) in OpenCode reviewed the repository and wrote fixes, which Claude reviewed and corrected ([#70](https://github.com/sappelhoff/eeg_positions/pull/70)).
 
 The author made the core design decisions, read every AI-written change before merging it, and ran the tests.
 
 **Paper.**
-Claude Code (models Claude Opus 5.5 and Claude Opus 5.6) was used to supplement the author's research on related work and users, to write the scripts for the comparison in \autoref{fig:comparison}, and to draft this manuscript.
+Claude Code (Claude Opus 5.5 and 5.6) supplemented the author's research on related work and users, wrote the scripts for \autoref{fig:comparison}, and drafted this manuscript.
+Gemini revised the scripts, figure, and text.
 The author read and edited the whole text, opened each reference to check that it supports the statement it is cited for, re-ran and read the comparison scripts, and checked the statements about other tools.
+For #70, Claude checked the new references and changed scripts.
 
 # Conflict of interest
 
