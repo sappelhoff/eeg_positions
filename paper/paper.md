@@ -36,7 +36,7 @@ The package also provides idealized positions for the cEEGrid, an electrode arra
 Electrode positions are often not measured during an EEG recording, so researchers rely on standard coordinates.
 Such coordinates are easy to find: they ship with analysis toolboxes and electrode caps.
 However, how they were obtained is much harder to find out.
-This process is important, because turning the rules into numbers requires choices, such as the head shape, the contours along which distances are measured, and the contour that forms the equator of a spherical model.
+The derivation matters, because turning the rules into numbers requires choices, such as the head shape, the contours along which distances are measured, and the contour that forms the equator of a spherical model.
 Different choices give different "standard" positions under the same electrode name [@jurcak2007].
 
 Users who only have a table of positions cannot see these choices, check them, or change them.
@@ -59,7 +59,7 @@ They are the right choice when a head model of the participant is available.
 
 `eeg_positions` is dedicated to a single task: showing, in readable code, how the standard positions follow from the rules.
 It computes positions on an ideal sphere and needs no head model.
-The positions therefore follow from the rules alone, without input data, and the result is exactly reproducible.
+The positions therefore follow from the rules and documented choices, without input data, and the result is exactly reproducible.
 We built a separate package because the derivation is useful independently of any one toolbox or language.
 
 \autoref{fig:comparison} compares the computed positions with three published spherical sources.
@@ -76,7 +76,7 @@ These differences reflect other modeling choices and are not necessarily errors,
 The head is a unit sphere.
 The computation starts from the vertex (Cz) and four points on the equator.
 Further positions are added contour by contour.
-Each contour is the circle in which a plane through three known positions (its start, middle, and end) intersects the sphere, and electrodes are placed at equal fractions of the arc.
+Each contour is an arc of the circle in which a plane through three known positions (its start, middle, and end) intersects the sphere, and electrodes are placed at equal fractions of this arc.
 The midlines are great circles, whereas most other contours are small circles, for which the common formulas for intermediate points on great circles [@williams] do not apply.
 We therefore use a closed-form solution for arbitrary circles on a sphere [@nominalanimal2018], implemented in the public function `find_point_at_fraction`.
 The electrode names along each contour are plain Python lists, so the code can be read side by side with the definition of the 10-05 system.
@@ -88,7 +88,6 @@ Alternatively, it passes through `Fpz-T8-Oz-T7`, the contour of the circumferent
 
 **Code and data.**
 The coordinates for both equators and all systems are stored in the repository as tab-separated files, in 2D and 3D.
-This lets users of other languages adopt the positions without running Python.
 The test suite recomputes all files and compares them with the stored versions, so code and data cannot drift apart unnoticed.
 It also checks that electrodes are evenly spaced along every contour.
 The package depends only on NumPy, pandas, and Matplotlib; MNE-Python is optional.
@@ -98,9 +97,9 @@ Code and data are released under the MIT license.
 
 The coordinates computed by `eeg_positions` are part of the infrastructure of EEG research software.
 Since version 1.13, MNE-Python ships them as the montages `spherical_1020`, `spherical_1010`, and `spherical_1005` ([PR #13903](https://github.com/mne-tools/mne-python/pull/13903)); in version 1.13, `spherical_1010` has 70 of the 85 10-10 electrodes.
-This resolved a [user report from 2019](https://github.com/mne-tools/mne-python/issues/7141) for idealized instead of realistic template positions.
+These montages resolved a [user report from 2019](https://github.com/mne-tools/mne-python/issues/7141) asking for idealized instead of realistic template positions.
 In the Julia ecosystem, the plotting packages [TopoPlots.jl](https://github.com/MakieOrg/TopoPlots.jl), UnfoldMakie.jl [@mikheev2025], and [NeuroPlots.jl](https://github.com/JuliaNeuroscience/NeuroPlots.jl) take their 10-05 positions from `eeg_positions`.
-The analysis package NeuroAnalyzer.jl [@wysokinski2025] includes the 2D and 3D coordinates, and MEDUSA [@santamaria2023] the 3D coordinates.
+The analysis package NeuroAnalyzer.jl [@wysokinski2025] includes the 2D and 3D coordinates, and the Python-based MEDUSA [@santamaria2023] the 3D coordinates.
 The R package [diegr](https://cran.r-project.org/package=diegr) includes the 3D coordinates through MNE-Python.
 
 The package has also been used directly in research: to position channels in a study of brain-to-brain coupling with functional near-infrared spectroscopy [@oku2022], as the source of default electrode coordinates in a tool for visualizing event-related potentials [@leland2025], and in the published code of a method for brain-computer interfaces [@corsi2022] and of a [network](https://github.com/kuielab/EEGAdaNet) that removes eye artifacts [@kim2025].
@@ -113,10 +112,10 @@ It has been developed in public since 2018 and is distributed through PyPI and c
 
 **Software.**
 The package and its coordinate files were developed from 2018 to 2025 without AI.
-In 2026, AI tools wrote most of the update for MNE-Python compatibility and its documentation ([#50](https://github.com/sappelhoff/eeg_positions/pull/50)), of the cEEGrid positions ([#51](https://github.com/sappelhoff/eeg_positions/pull/51)), and of a correction to an example ([#53](https://github.com/sappelhoff/eeg_positions/pull/53)), and an AI agent changed the line-ending settings ([#52](https://github.com/sappelhoff/eeg_positions/pull/52)).
+In 2026, AI tools wrote most of the update for MNE-Python compatibility and its documentation ([#50](https://github.com/sappelhoff/eeg_positions/pull/50)), of the support for the cEEGrid ([#51](https://github.com/sappelhoff/eeg_positions/pull/51)), and of a correction to an example ([#53](https://github.com/sappelhoff/eeg_positions/pull/53)), and an AI agent changed the line-ending settings ([#52](https://github.com/sappelhoff/eeg_positions/pull/52)).
 The models used for these four changes include Claude Opus and Gemini Flash (3.7 and 3.8).
 
-Clemens Brunner used Claude Sonnet to edit the documentation text ([#43](https://github.com/sappelhoff/eeg_positions/pull/43)) and to correct a badge in the README ([#44](https://github.com/sappelhoff/eeg_positions/pull/44)).
+Clemens Brunner may have used Claude Sonnet to edit the documentation text ([#43](https://github.com/sappelhoff/eeg_positions/pull/43)) and to correct a badge in the README ([#44](https://github.com/sappelhoff/eeg_positions/pull/44)).
 
 Chen-Yang Su contributed a correction to the order of returned electrodes ([#54](https://github.com/sappelhoff/eeg_positions/pull/54)).
 Gemini 4 Neon in Google Antigravity found the error and wrote the correction and its test; Claude Opus 5.5 in Claude Code wrote the changelog, author, and citation entries.
@@ -136,7 +135,7 @@ The author made the core design decisions, read every AI-written change before m
 Claude Code (Claude Opus 5.5 and 5.6) supplemented the author's research on related work and users, wrote the scripts for \autoref{fig:comparison}, and drafted this manuscript.
 Gemini revised the scripts, figure, and text.
 The author read and edited the whole text, opened each reference to check that it supports the statement it is cited for, re-ran and read the comparison scripts, and checked the statements about other tools.
-For #70, Claude checked the new references and changed scripts.
+For #70, Claude checked the changed scripts and new references instead.
 
 # Conflict of interest
 
