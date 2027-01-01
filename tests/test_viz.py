@@ -8,9 +8,17 @@ import pytest
 from matplotlib.colors import to_rgba
 from matplotlib.patches import Circle
 
-from eeg_positions import get_elec_coords, plot_coords
-from eeg_positions.config import RADIUS_INNER_CONTOUR
-from eeg_positions.viz import _plot_2d_head, _plot_spherical_head
+from eeg_positions import get_alias_mapping, get_elec_coords, plot_coords
+from eeg_positions.config import (
+    RADIUS_INNER_CONTOUR,
+    horizontal_NFpz_T9h_OIz,
+    horizontal_NFpz_T10h_OIz,
+)
+from eeg_positions.viz import (
+    _get_radius_inner_circle,
+    _plot_2d_head,
+    _plot_spherical_head,
+)
 
 # No-display backend for tests
 matplotlib.use("agg")
@@ -195,6 +203,100 @@ def test_plot_coords_inner_circle_ceegrid_aliases():
         elec_names=["L01", "R08"], dim="2d", equator="Fpz-T8-Oz-T7"
     )
     assert _get_circle_radii(coords_fpz) == [1]
+
+
+@pytest.mark.parametrize(
+    "elec_names",
+    [
+        pytest.param(["C3", "Cz", "C4", "M1", "M2"], id="M1-M2-aliases"),
+        pytest.param(["C3", "Cz", "C4", "A1", "A2"], id="A1-A2-offset-aliases"),
+        pytest.param(["C3", "Cz", "C4", "T9h", "T10h"], id="NFpz-ring-T9h-T10h"),
+        pytest.param(["C3", "Cz", "C4", "NFpz", "OIz"], id="NFpz-ring-NFpz-OIz"),
+    ],
+)
+def test_plot_coords_inner_circle_aliases_and_nfpz_ring(elec_names):
+    """Test aliases and NFpz-T10h-OIz-T9h electrodes omit inner circle on Fpz-eq."""
+    coords_nz = get_elec_coords(elec_names=elec_names, dim="2d", equator="Nz-T10-Iz-T9")
+    assert _get_radius_inner_circle(coords_nz) == RADIUS_INNER_CONTOUR
+    np.testing.assert_allclose(
+        _get_circle_radii(coords_nz), [RADIUS_INNER_CONTOUR, 1], atol=1e-3
+    )
+
+    coords_fpz = get_elec_coords(
+        elec_names=elec_names, dim="2d", equator="Fpz-T8-Oz-T7"
+    )
+    assert _get_radius_inner_circle(coords_fpz) is None
+    assert _get_circle_radii(coords_fpz) == [1]
+
+
+def test_plot_coords_inner_circle_m1_m2_parity_with_tp9_tp10():
+    """Test M1/M2 aliases match canonical TP9/TP10 under both equators."""
+    for equator in ("Nz-T10-Iz-T9", "Fpz-T8-Oz-T7"):
+        canonical_coords = get_elec_coords(
+            elec_names=["C3", "Cz", "C4", "TP9", "TP10"], dim="2d", equator=equator
+        )
+        alias_coords = get_elec_coords(
+            elec_names=["C3", "Cz", "C4", "M1", "M2"], dim="2d", equator=equator
+        )
+        assert _get_radius_inner_circle(alias_coords) == _get_radius_inner_circle(
+            canonical_coords
+        )
+        assert _get_circle_radii(alias_coords) == _get_circle_radii(canonical_coords)
+
+
+def test_plot_coords_inner_circle_all_nfpz_ring_electrodes():
+    """Test every electrode on the NFpz-T10h-OIz-T9h ring under both equators."""
+    nfpz_ring = sorted(set(horizontal_NFpz_T10h_OIz + horizontal_NFpz_T9h_OIz))
+    assert len(nfpz_ring) == 40
+    for label in nfpz_ring:
+        coords_nz = get_elec_coords(
+            elec_names=[label], dim="2d", equator="Nz-T10-Iz-T9"
+        )
+        assert _get_radius_inner_circle(coords_nz) == RADIUS_INNER_CONTOUR
+        coords_fpz = get_elec_coords(
+            elec_names=[label], dim="2d", equator="Fpz-T8-Oz-T7"
+        )
+        assert _get_radius_inner_circle(coords_fpz) is None
+
+
+def test_plot_coords_inner_circle_all_aliases():
+    """Test all aliases (M1/M2, A1/A2, and all cEEGrid aliases) under both equators."""
+    aliases = sorted(get_alias_mapping())
+    assert len(aliases) == 52
+    for alias in aliases:
+        coords_nz = get_elec_coords(
+            elec_names=[alias], dim="2d", equator="Nz-T10-Iz-T9"
+        )
+        assert _get_radius_inner_circle(coords_nz) == RADIUS_INNER_CONTOUR
+        coords_fpz = get_elec_coords(
+            elec_names=[alias], dim="2d", equator="Fpz-T8-Oz-T7"
+        )
+        assert _get_radius_inner_circle(coords_fpz) is None
+    # Verify unpadded/uppercase cEEGrid aliases in plot_coords as well
+    coords_cg_nz = get_elec_coords(
+        elec_names=["L1", "R4A"], dim="2d", equator="Nz-T10-Iz-T9"
+    )
+    np.testing.assert_allclose(
+        _get_circle_radii(coords_cg_nz), [RADIUS_INNER_CONTOUR, 1], atol=1e-3
+    )
+    coords_cg_fpz = get_elec_coords(
+        elec_names=["L1", "R4A"], dim="2d", equator="Fpz-T8-Oz-T7"
+    )
+    assert _get_circle_radii(coords_cg_fpz) == [1]
+
+
+@pytest.mark.parametrize(
+    "labels, x, y",
+    [
+        pytest.param(["M1", "M2"], [-95, 95], [0, 0], id="M1-M2-scaled"),
+        pytest.param(["A1", "A2"], [-110, 110], [0, 0], id="A1-A2-scaled"),
+        pytest.param(["T9h", "T10h"], [-85, 85], [0, 0], id="T9h-T10h-scaled"),
+    ],
+)
+def test_plot_coords_inner_circle_nondefault_aliases_and_nfpz(labels, x, y):
+    """Test scaled alias and NFpz-ring coordinates omit the default inner circle."""
+    coords = pd.DataFrame({"label": labels, "x": x, "y": y})
+    assert _get_circle_radii(coords) == [1]
 
 
 @pytest.mark.parametrize("elec_names", [["T8"], ["Nz"], ["LPA"], ["Cz", "Iz", "C3"]])

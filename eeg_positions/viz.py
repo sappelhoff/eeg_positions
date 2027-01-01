@@ -1,5 +1,7 @@
 """Visualization utilities."""
 
+import ast
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -11,10 +13,12 @@ from eeg_positions.config import (
     RADIUS_INNER_CONTOUR,
     horizontal_Fpz_T7_Oz,
     horizontal_Fpz_T8_Oz,
+    horizontal_NFpz_T9h_OIz,
+    horizontal_NFpz_T10h_OIz,
     horizontal_Nz_T9_Iz,
     horizontal_Nz_T10_Iz,
 )
-from eeg_positions.utils import _get_coords_on_circle
+from eeg_positions.utils import _get_coords_on_circle, _stereographic_projection
 
 
 def _plot_spherical_head():
@@ -166,30 +170,41 @@ def _get_radius_inner_circle(coords):
 
     """
     radii = np.hypot(coords["x"].astype(float), coords["y"].astype(float))
+    alias_mapping = get_alias_mapping()
+    canonical = coords["label"].map(lambda lbl: alias_mapping.get(lbl, lbl))
+
     fpz_contour = horizontal_Fpz_T8_Oz + horizontal_Fpz_T7_Oz
-    fpz_radii = radii[coords["label"].isin(fpz_contour)].dropna()
+    fpz_radii = radii[canonical.isin(fpz_contour)].dropna()
     if len(fpz_radii) > 0:
         radius = fpz_radii.median()
         is_circle = np.allclose(fpz_radii, radius, atol=0.01)
         return radius if is_circle and radius < 0.99 else None
 
-    nz_contour = horizontal_Nz_T10_Iz + horizontal_Nz_T9_Iz + LANDMARKS
-    nz_radii = radii[coords["label"].isin(nz_contour)].dropna()
-    if len(nz_radii) > 0:
-        return RADIUS_INNER_CONTOUR if np.allclose(nz_radii, 1, atol=0.01) else None
+    expected_radii = {
+        lbl: 1.0 for lbl in horizontal_Nz_T10_Iz + horizontal_Nz_T9_Iz + LANDMARKS
+    }
+    nfpz_radius = float(np.tan(np.deg2rad(81 / 2)))
+    for lbl in horizontal_NFpz_T10h_OIz + horizontal_NFpz_T9h_OIz:
+        expected_radii[lbl] = nfpz_radius
+    landmark_xyz = {
+        "NAS": (0.0, 1.0, 0.0),
+        "RPA": (1.0, 0.0, 0.0),
+        "LPA": (-1.0, 0.0, 0.0),
+    }
+    for val in alias_mapping.values():
+        base, _, offset = val.partition("+")
+        if offset and base in landmark_xyz:
+            xyz = np.add(landmark_xyz[base], ast.literal_eval(offset))
+            expected_radii[val] = float(np.hypot(*_stereographic_projection(*xyz)))
+    for lbl, (phi, _) in CEEGRID_SPHERICAL.items():
+        expected_radii[lbl] = float(np.tan(np.deg2rad((abs(phi) - 22.0) / 2.0)))
 
-    alias_mapping = get_alias_mapping()
-    canonical = coords["label"].map(lambda lbl: alias_mapping.get(lbl, lbl))
-    ceegrid_mask = canonical.isin(CEEGRID_SPHERICAL) & radii.notna()
-    if ceegrid_mask.any():
-        expected = canonical[ceegrid_mask].map(
-            lambda lbl: np.tan(
-                np.deg2rad((abs(CEEGRID_SPHERICAL[lbl][0]) - 22.0) / 2.0)
-            )
-        )
+    expected = canonical.map(expected_radii)
+    known_mask = expected.notna() & radii.notna()
+    if known_mask.any():
         return (
             RADIUS_INNER_CONTOUR
-            if np.allclose(radii[ceegrid_mask], expected, atol=0.01)
+            if np.allclose(radii[known_mask], expected[known_mask], atol=0.01)
             else None
         )
 
@@ -236,9 +251,9 @@ def plot_coords(coords, scatter_kwargs={}, text_kwargs={}):
     out if these electrodes are on or outside the outer circle, or if their radii
     differ. If `coords` has none of these electrodes, the circle is drawn where
     :func:`get_elec_coords` places the contour by default, unless other electrodes
-    show that `coords` has a different equator: electrodes on the Nz-T10-Iz-T9 contour
-    or landmarks that are not on the outer circle, or cEEGrid electrodes that are not
-    at their default positions.
+    show that `coords` has a different equator: electrodes on the Nz-T10-Iz-T9 or
+    NFpz-T10h-OIz-T9h contours, landmarks, cEEGrid electrodes, or aliases of them
+    (such as M1, M2, A1, and A2) that are not at their default positions.
 
     """
     # input check
